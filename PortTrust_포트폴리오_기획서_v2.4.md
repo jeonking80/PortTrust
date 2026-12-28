@@ -1,7 +1,7 @@
-# PortTrust — 블록체인 기반 항만 화물 인수·인계 검증 시스템 (v2.3)
+# PortTrust — 블록체인 기반 항만 화물 인수·인계 검증 시스템 (v2.4)
 
-> **문서 용도:** 개발 포트폴리오 대표 프로젝트 기획서 및 AI 코딩 에이전트 구현 명세서 (v2.3 — v2.1→v2.2 교차 검토 24건 + v2.2 검수 피드백 `V1`~`V6`·`L1`~`L6` 전면 반영)  
-> **기준 버전:** v2.3 (2026-12-28)  
+> **문서 용도:** 개발 포트폴리오 대표 프로젝트 기획서 및 AI 코딩 에이전트 구현 명세서 (v2.4 — v2.1→v2.2 교차 검토 24건 + v2.2 검수 피드백 `V1`~`V6`·`L1`~`L6` + v2.3 검수 보완 `W1`~`W4` 반영)  
+> **기준 버전:** v2.4 (2026-12-28)  
 > **고정 기술 기준 (Stage 0 호환성 실측 대상):** Hyperledger Fabric **`2.5.17`** *(2026-12-17 릴리스, 보안 강화 포함)* · Fabric CA **`1.5.22`** *(DB 스키마 호환성 유지)* · CouchDB **`3.4.2`** · `@hyperledger/fabric-gateway` **`1.13.0`** · `fabric-contract-api` / `fabric-shim` / `fabric-nodeenv` **`2.5.8`** *(Peer `CORE_CHAINCODE_NODE_RUNTIME` 명시 고정)* · Node.js **`>=22.12.0`** · TypeScript  
 > **데이터 고지:** 본 프로젝트의 모든 컨테이너 번호, 터미널·운송사 명칭, 봉인번호, 증빙 사진 및 담당자 계정은 **가상 시뮬레이션 데이터**이며 실제 선사·터미널·세관 시스템과 연동되지 않습니다.
 
@@ -62,7 +62,7 @@
 > - 따라서 체인코드 기본 보증 정책이 `AND`이면 **최초 반출 등록(`RegisterHandover`)을 포함한 모든 쓰기 트랜잭션에 양측 Peer 보증이 필요**합니다.
 
 1. **터미널 반출 등록 (`TerminalOrg` API → 양측 Peer 보증):** 터미널 운영자가 ISO 6346 규칙을 통과한 컨테이너 번호, 배정 운송사(`assignedCarrierMsp`) 및 기사 식별자(`assignedDriverId`), 봉인번호, 파손 체크리스트(`terminalCheck`), 현장 증빙(오프체인 SHA-256 Content-Addressed 저장 후 해시 산출, `stage: "TERMINAL"`)을 등록합니다.
-   - **중복 배차 차단(`activeHandover:{containerNo}`):** 등록 거래에서 `activeHandover:{containerNo}` 키를 읽고 없으면 `handoverId`로 기록합니다. 이미 진행 중인 인계가 있으면 `409 CONTAINER_ALREADY_ACTIVE`로 거부하며, 동시 등록 및 `UNKNOWN_EXPIRED` 이후 늦은 커밋 중복도 MVCC로 원자 차단합니다.
+   - **중복 배차 차단(`activeHandover:{containerNo}`):** 등록 거래에서 `activeHandover:{containerNo}` 키를 읽고, 키가 없거나 값이 `{ handoverId: null }`(해제됨)이면 `{ handoverId }`를 기록합니다. 이미 진행 중인 인계가 있으면 `409 CONTAINER_ALREADY_ACTIVE`로 거부하며, 동시 등록 및 `UNKNOWN_EXPIRED` 이후 늦은 커밋 중복도 MVCC로 원자 차단합니다. 해제할 때 키를 삭제하지 않으므로, 그사이 다른 인계가 등록·종료까지 끝났더라도 키 버전이 달라져 늦은 등록 거래가 무효화됩니다.
    - **합의 취소 건 재등록(`supersedesHandoverId`):** 지정 시 원본 `handover:{supersedesHandoverId}`가 `CANCELLED` 상태이고, **동일 `containerNo`**이며, 아직 다른 건으로 대체되지 않았음(`supersededByHandoverId === null`)을 검증한 뒤 동일 거래에서 원본의 `supersededByHandoverId = handoverId`를 기록합니다.
    - 양측 Peer 보증 및 커밋 완료 시 `REGISTERED`가 됩니다.
 2. **운송사 현장 확인 기록 (`CarrierOrg` API → 양측 Peer 보증):** 배정된 운송사 기사(`assignedCarrierMsp` 및 `assignedDriverId` 일치 필수)가 현장에서 실제 확인한 봉인번호(`observedSealNo`)·봉인 상태(`sealIntact`)·외관/도어 상태(`carrierCheck`)와 필요 시 인수 증빙(`stage: "CARRIER"`)을 기록합니다.
@@ -73,7 +73,7 @@
    - **첫 승인부터** 양측 모두 화면에서 검토한 `expectedPayloadHash`를 인자로 제출하며, 체인코드가 현재 월드스테이트의 `ApprovalSnapshot`(`schemaVersion: 1`, `handoverId` 포함) 정규화 JSON SHA-256(`currentPayloadHash`)과 일치하는지 검증합니다(불일치 시 `409 PAYLOAD_HASH_MISMATCH`).
    - **첫 번째 업무 승인**이 `CARRIER_CHECKED` 상태에서 커밋되는 순간 **승인 대상 핵심 데이터(`containerNo`, `sealNo`, `assignedCarrierMsp`, `assignedDriverId`, `terminalCheck`, `carrierCheck`, `evidences`)는 `frozenPayloadHash`로 동결(freeze)**됩니다.
    - 한쪽만 승인한 상태는 `PARTIALLY_APPROVED`이며 완료가 아닙니다. 이미 승인한 기관의 중복 승인은 `409 ALREADY_APPROVED_BY_ORG`로 차단합니다.
-   - **단순화된 취소·수정 정책:** 터미널의 단독 취소(`CANCELLED`)는 **`REGISTERED` 상태(운송사 확인 전)에서만 허용**되며, 동일 거래에서 `activeHandover:{containerNo}`가 현재 `handoverId`일 때 삭제해 컨테이너 잠금을 해제합니다. `CARRIER_CHECKED` 및 첫 승인(`PARTIALLY_APPROVED`) 이후에는 일방 취소를 차단(`409 CANCEL_NOT_ALLOWED_AFTER_CHECK`)하며, 수정·해제가 필요하면 이의 제기(`DISPUTED`) → 양측 합의 정정(`CORRECTION_PROPOSED` → `CORRECTION_ACCEPTED`/`CORRECTION_REJECTED`/`CORRECTION_WITHDRAWN`) 절차로만 처리합니다.
+   - **단순화된 취소·수정 정책:** 터미널의 단독 취소(`CANCELLED`)는 **`REGISTERED` 상태(운송사 확인 전)에서만 허용**되며, 동일 거래에서 `activeHandover:{containerNo}`의 값이 현재 `handoverId`일 때 `{ handoverId: null }`로 기록해 컨테이너 잠금을 해제합니다. `CARRIER_CHECKED` 및 첫 승인(`PARTIALLY_APPROVED`) 이후에는 일방 취소를 차단(`409 CANCEL_NOT_ALLOWED_AFTER_CHECK`)하며, 수정·해제가 필요하면 이의 제기(`DISPUTED`) → 양측 합의 정정(`CORRECTION_PROPOSED` → `CORRECTION_ACCEPTED`/`CORRECTION_REJECTED`/`CORRECTION_WITHDRAWN`) 절차로만 처리합니다.
 4. **양측 업무 승인 충족 및 원장 커밋:** 두 번째 담당자가 동일한 `expectedPayloadHash === stored.frozenPayloadHash`에 대해 업무 승인을 제출하고 양측 Peer 보증 + Orderer 커밋이 성공하면 `HANDED_OVER`로 전이되며, 동일 거래에서 `activeHandover:{containerNo}`(값이 현재 `handoverId`일 때) 잠금을 해제합니다.
 5. **양측 동일 원장 조회 (`api-monitor` 읽기 전용):** 관제 대시보드에서 양측 Peer 각각에 고정된 독립 Gateway 연결로 `qscc`를 직접 호출해 **Peer 헬스(`UP`/`DOWN`)**와 **원장 정합성(`MATCHED`/`SYNCING`/`SYNC_STALLED`/`DIVERGED`/`UNAVAILABLE`)**, `txId`, `Endorsing MSPs`, `COMMIT_HASH`, 업무 승인 스냅샷 해시, 증빙 파일 SHA-256 검증 결과를 교차 확인합니다.
 6. **이의 제기 및 2갈래 합의 기반 정정·해소(제안자 철회 포함):**
@@ -82,7 +82,7 @@
    - 제안 기관이 잘못된 제안을 수정하거나 상대 무응답 시 교착을 풀 수 있도록 제안 기관 전용 **`WithdrawCorrection` (`CORRECTION_WITHDRAWN`)**을 제공합니다(철회 사유·서명 보존, `activeCorrectionId = null` 해제, `handover.status`는 `DISPUTED` 유지).
    - 상대 기관이 `ApproveCorrection`을 호출하면 **단일 트랜잭션 내에서** `correction`을 `CORRECTION_ACCEPTED`로 확정하고 `handover.status`를 아래 **2갈래 해소 규칙**에 따라 원자적으로 전이합니다(`activeCorrectionId = null`, `resolvedCorrectionId` 기록):
      1. **`CONFIRM_HANDOVER` (완료 유지·복귀):** `disputedFromStatus === "HANDED_OVER"`인 경우에만 허용. `handover.status`를 `HANDED_OVER`로 복귀하고 **`disputedFromStatus = null`로 초기화**(이력은 `DisputeRecord.raisedFromStatus` 및 `getHistoryForKey`에 보존). 조회 API·UI는 원본 핵심 필드와 `CORRECTION_ACCEPTED.proposedChanges.adjustedFields`를 나란히 오버레이 표기합니다.
-     2. **`CANCEL_BY_AGREEMENT` (합의 취소 종결):** 완료 전 분쟁(`REGISTERED`, `CARRIER_CHECKED`, `PARTIALLY_APPROVED`) 및 무효화에 합의한 `HANDED_OVER` 건에 허용. `handover.status`를 `CANCELLED`로 종결하고 `cancelReason = "CANCEL_BY_AGREEMENT: " + correction.reason`을 기록하며, **`activeHandover:{containerNo}`의 현재 저장 값이 `=== handoverId`일 때만 삭제**합니다(사후 분쟁 취소 시 신규 인계의 잠금 오삭제 방지). 재인계가 필요하면 새 `handoverId`로 `RegisterHandover(..., supersedesHandoverId)` 재등록합니다.
+     2. **`CANCEL_BY_AGREEMENT` (합의 취소 종결):** 완료 전 분쟁(`REGISTERED`, `CARRIER_CHECKED`, `PARTIALLY_APPROVED`) 및 무효화에 합의한 `HANDED_OVER` 건에 허용. `handover.status`를 `CANCELLED`로 종결하고 `cancelReason = "CANCEL_BY_AGREEMENT: " + correction.reason`을 기록하며, **`activeHandover:{containerNo}`의 현재 저장 값이 `=== handoverId`일 때만 `{ handoverId: null }`로 해제**합니다(사후 분쟁 취소 시 신규 인계의 잠금 오해제 방지). 재인계가 필요하면 새 `handoverId`로 `RegisterHandover(..., supersedesHandoverId)` 재등록합니다.
 
 ### 2.2 상태 머신 (State Transition Table)
 
@@ -92,22 +92,22 @@
 #### A. 인계 원장 상태 (`handover:{handoverId}`)
 | 현재 상태 | 허용 이벤트 (체인코드 함수) | 호출 가능 주체 (MSP + `role` + 배정 검증) | 다음 상태 | 핵심 검증 및 동결·잠금 규칙 |
 | :--- | :--- | :--- | :--- | :--- |
-| *(없음)* | `RegisterHandover` | `TerminalOrgMSP` + `terminal_operator` | `REGISTERED` | ISO 6346 체크디지트 검증, `handoverId` 중복 거부, **`activeHandover:{containerNo}` 부재 검증 및 기록(`409 CONTAINER_ALREADY_ACTIVE`)**. `supersedesHandoverId` 지정 시 원본 `CANCELLED`·동일 `containerNo`·`supersededByHandoverId === null` 검증 후 원본에 기록 |
+| *(없음)* | `RegisterHandover` | `TerminalOrgMSP` + `terminal_operator` | `REGISTERED` | ISO 6346 체크디지트 검증, `handoverId` 중복 거부, **`activeHandover:{containerNo}` 부재 또는 해제(`null`) 상태 검증 및 기록(`409 CONTAINER_ALREADY_ACTIVE`)**. `supersedesHandoverId` 지정 시 원본 `CANCELLED`·동일 `containerNo`·`supersededByHandoverId === null` 검증 후 원본에 기록 |
 | `REGISTERED` / `CARRIER_CHECKED` | `RecordCarrierCheck` | `CarrierOrgMSP` + `carrier_driver` (**배정 기사 일치**) | `CARRIER_CHECKED` | **파손 정합성 검증(`400 INVALID_CHECK_INPUT`) + 체인코드 `sealMatched` 계산.** `sealMatched === true`, `(!terminal.sealIntact \|\| carrier.sealIntact)`, `additionalDamage === false`, `(!terminal.doorLockOk \|\| carrier.doorLockOk)` 모두 충족 시 전이(기존 터미널 신고 파손 허용). 이상 시 `409 CHECK_ABNORMAL_USE_DISPUTE` 거부 |
 | `REGISTERED` | `RaiseDispute` *(현장 이상 직행)* | `CarrierOrgMSP` + `carrier_driver` (**배정 기사 일치**) | `DISPUTED` | **`observedCheck` 필수**(정합성 `400 INVALID_CHECK_INPUT` + 최소 1개 이상 조건 충족 필수, 미충족 시 `400 NO_ABNORMALITY_FOR_DIRECT_DISPUTE`), 사유·분쟁 증빙 해시 필수. **`dispute:{handoverId}:{seq}`에 저장**, `disputedFromStatus = "REGISTERED"`, `activeHandover:{containerNo}` 유지 |
 | `REGISTERED` | `ApproveByTerminal` / `ApproveByCarrier` | 모든 주체 | *(거부)* | **교착 방지 (`409 CARRIER_CHECK_REQUIRED`)**. 운송사 확인 완료 전 첫 승인 전면 차단 |
-| `REGISTERED` | `CancelHandover` | `TerminalOrgMSP` + `terminal_operator` | `CANCELLED` | 취소 사유 필수. **운송사 현장 확인 전(`REGISTERED`)에만 단독 취소 허용.** `activeHandover:{containerNo}`가 현재 `handoverId`이면 삭제 해제 |
+| `REGISTERED` | `CancelHandover` | `TerminalOrgMSP` + `terminal_operator` | `CANCELLED` | 취소 사유 필수. **운송사 현장 확인 전(`REGISTERED`)에만 단독 취소 허용.** `activeHandover:{containerNo}`의 값이 현재 `handoverId`이면 `null` 기록으로 해제 |
 | `CARRIER_CHECKED` / `PARTIALLY_APPROVED` | `CancelHandover` | 모든 주체 | *(거부)* | **일방 취소 차단 (`409 CANCEL_NOT_ALLOWED_AFTER_CHECK`)**. `DISPUTED` → `CANCEL_BY_AGREEMENT` 합의로만 처리 |
 | `CARRIER_CHECKED` | `ApproveByTerminal` | `TerminalOrgMSP` + `terminal_operator` | `PARTIALLY_APPROVED` | **`expectedPayloadHash === currentPayloadHash` 검증 필수** → `frozenPayloadHash` **동결(`payloadFrozen=true`)** 및 터미널 승인 기록 |
 | `CARRIER_CHECKED` | `ApproveByCarrier` | `CarrierOrgMSP` + `carrier_driver` (**배정 기사 일치**) | `PARTIALLY_APPROVED` | **`expectedPayloadHash === currentPayloadHash` 검증 필수** → `frozenPayloadHash` **동결(`payloadFrozen=true`)** 및 운송사 승인 기록 |
 | `PARTIALLY_APPROVED` | `RecordCarrierCheck` / 핵심 데이터 변경 | 모든 주체 | *(거부)* | **동결 위반 (`409 PAYLOAD_FROZEN`)**. 승인 대상 데이터 직접 수정 전면 차단 |
 | `PARTIALLY_APPROVED` | 기승인 기관의 `ApproveBy*` 재호출 | 이미 승인한 조직 | *(거부)* | **중복 승인 차단 (`409 ALREADY_APPROVED_BY_ORG`)** |
-| `PARTIALLY_APPROVED` | `ApproveByCarrier` *(터미널 기승인 시)* | `CarrierOrgMSP` + `carrier_driver` (**배정 기사 일치**) | `HANDED_OVER` | `expectedPayloadHash === stored.frozenPayloadHash` 완전 일치 필수. 동일 거래에서 `activeHandover:{containerNo}`(값이 현재 `handoverId`일 때) 삭제 해제 |
-| `PARTIALLY_APPROVED` | `ApproveByTerminal` *(운송사 기승인 시)* | `TerminalOrgMSP` + `terminal_operator` | `HANDED_OVER` | `expectedPayloadHash === stored.frozenPayloadHash` 완전 일치 필수. 동일 거래에서 `activeHandover:{containerNo}`(값이 현재 `handoverId`일 때) 삭제 해제 |
+| `PARTIALLY_APPROVED` | `ApproveByCarrier` *(터미널 기승인 시)* | `CarrierOrgMSP` + `carrier_driver` (**배정 기사 일치**) | `HANDED_OVER` | `expectedPayloadHash === stored.frozenPayloadHash` 완전 일치 필수. 동일 거래에서 `activeHandover:{containerNo}`(값이 현재 `handoverId`일 때) `null` 기록으로 해제 |
+| `PARTIALLY_APPROVED` | `ApproveByTerminal` *(운송사 기승인 시)* | `TerminalOrgMSP` + `terminal_operator` | `HANDED_OVER` | `expectedPayloadHash === stored.frozenPayloadHash` 완전 일치 필수. 동일 거래에서 `activeHandover:{containerNo}`(값이 현재 `handoverId`일 때) `null` 기록으로 해제 |
 | `CARRIER_CHECKED` / `PARTIALLY_APPROVED` / `HANDED_OVER` | `RaiseDispute` | `TerminalOrgMSP`(`terminal_operator`) 또는 `CarrierOrgMSP`(`carrier_driver` **배정 기사 일치**) | `DISPUTED` | 사유·증빙 해시 필수(`observedCheck` 선택). **`dispute:{handoverId}:{seq}`에 저장**, `disputedFromStatus` 기록. **핵심 필드·승인 기록·`frozenPayloadHash` 불변 유지** |
 | `DISPUTED` | `RaiseDispute` | 모든 주체 | *(거부)* | **중복 분쟁 차단 (`409 ALREADY_DISPUTED`)** |
 | `DISPUTED` | `ApproveCorrection` (`CONFIRM_HANDOVER`) | 제안 기관의 반대 MSP (`CarrierOrgMSP`는 **배정 기사 일치**) | `HANDED_OVER` | **`disputedFromStatus === "HANDED_OVER"`일 때만 허용.** 단일 거래에서 `correction` 확정 + `handover.status = HANDED_OVER` + `disputedFromStatus = null` + `activeCorrectionId = null` + `resolvedCorrectionId` 기록 |
-| `DISPUTED` | `ApproveCorrection` (`CANCEL_BY_AGREEMENT`) | 제안 기관의 반대 MSP (`CarrierOrgMSP`는 **배정 기사 일치**) | `CANCELLED` | 모든 `disputedFromStatus`에서 허용. 단일 거래에서 `correction` 확정 + `handover.status = CANCELLED` + `cancelReason = "CANCEL_BY_AGREEMENT: " + correction.reason` + `activeCorrectionId = null` + `resolvedCorrectionId` 기록 + **`activeHandover:{containerNo} === handoverId`일 때만 삭제 해제** |
+| `DISPUTED` | `ApproveCorrection` (`CANCEL_BY_AGREEMENT`) | 제안 기관의 반대 MSP (`CarrierOrgMSP`는 **배정 기사 일치**) | `CANCELLED` | 모든 `disputedFromStatus`에서 허용. 단일 거래에서 `correction` 확정 + `handover.status = CANCELLED` + `cancelReason = "CANCEL_BY_AGREEMENT: " + correction.reason` + `activeCorrectionId = null` + `resolvedCorrectionId` 기록 + **`activeHandover:{containerNo}`의 값이 `handoverId`일 때만 `null` 기록으로 해제** |
 | `CANCELLED` | *(모든 쓰기 호출)* | 모든 주체 | *(거부)* | 종결 상태. 신규 `handoverId`(`supersedesHandoverId` 참조)로 재등록만 가능 *(단, `RegisterHandover`가 원본의 `supersededByHandoverId`를 1회 설정하는 내부 갱신만 예외)* |
 | *(모든 상태)* | `auditor`의 쓰기 호출 | `role=auditor` | *(거부)* | 읽기 전용 계정. `403 UNAUTHORIZED_ROLE` 반환 |
 | *(표에 미명시된 모든 조합)* | *(허용 외 이벤트 호출)* | 모든 주체 | *(거부)* | **기본 거부 규칙: `409 INVALID_STATE_TRANSITION`** (예: `DISPUTED`/`HANDED_OVER`에서의 `RecordCarrierCheck`·`ApproveBy*`·`CancelHandover` 등) |
@@ -123,7 +123,8 @@
 ### 2.3 핵심 데이터 필드 명세
 
 #### A. 인계 자산 (`HandoverAsset`, key: `handover:{handoverId}`) 및 컨테이너 잠금 키 (`activeHandover:{containerNo}`)
-- **컨테이너 활성 잠금 키 (`activeHandover:{containerNo}`):** 값으로 현재 진행 중인 `handoverId`(문자열)를 저장합니다. `RegisterHandover` 시 존재하면 `409 CONTAINER_ALREADY_ACTIVE`로 거부하고, `HANDED_OVER` 또는 `CANCELLED` 전이 시 **현재 값이 자기 `handoverId`와 일치할 때만** `deleteState`로 해제합니다.
+- **컨테이너 활성 잠금 키 (`activeHandover:{containerNo}`):** 값은 JSON `{ handoverId: string | null }`이며, `null`은 해제된 상태입니다. `RegisterHandover` 시 `handoverId`가 `null`이 아니면 `409 CONTAINER_ALREADY_ACTIVE`로 거부하고, `HANDED_OVER` 또는 `CANCELLED` 전이 시 **현재 값이 자기 `handoverId`와 일치할 때만** `putState`로 `{ handoverId: null }`을 기록해 해제합니다.
+  - **`deleteState` 사용 금지:** 키를 삭제하면 버전이 "없음"으로 돌아가, 키가 없던 시점에 보증받은 늦은 등록 거래가 MVCC 검증을 통과할 수 있습니다. `null`을 기록하면 버전이 계속 바뀌어 차단됩니다.
 
 | 필드명 | 타입 | 구분 | 필수 | 검증 규칙 및 설명 |
 | :--- | :--- | :---: | :---: | :--- |
@@ -283,7 +284,7 @@
 - **SQLite 요청 추적 테이블 (`terminal-tx.db`, `carrier-tx.db`) — 사용자별 멱등 공간 분리:**
   - 컬럼: `ownerEnrollmentId TEXT NOT NULL` (서버 세션 매핑 `fabricEnrollmentId`), `requestId TEXT NOT NULL`, `requestFingerprint TEXT NOT NULL` (`SHA-256(ownerEnrollmentId + method + path + canonicalBody)`), `txId TEXT`, `status TEXT NOT NULL`, `validationCode INTEGER`, `resultJson TEXT`, `errorCode TEXT`, `reconcileState TEXT NOT NULL DEFAULT 'IDLE'`, `reconcileElapsedValidSec INTEGER NOT NULL DEFAULT 0`, `lastReconcileCheckedAt TEXT`, `createdAt TEXT`, `updatedAt TEXT`, **`PRIMARY KEY (ownerEnrollmentId, requestId)`**.
   - **동시 도착 및 타 사용자 우회 차단:** `BEGIN IMMEDIATE` + `INSERT OR IGNORE`로 `(ownerEnrollmentId, requestId)`를 원자적 선점합니다. 같은 조직의 타 사용자(`carrier_drv_02`)가 `carrier_drv_01`과 동일한 `requestId`/바디로 요청해도 별도 키로 처리되어 정상적으로 체인코드 권한 검사(`403 UNASSIGNED_DRIVER`)를 거칩니다. 동일 사용자가 같은 `requestId`에 다른 바디를 보내면 **`409 IDEMPOTENCY_KEY_CONFLICT`**를 반환합니다.
-  - **요청 조회 소유자 검증:** 조직 API의 `GET /api/requests` 및 `GET /api/requests/:requestId`는 로그인 세션의 `ownerEnrollmentId`와 일치하는 본인 요청만 반환합니다(타 사용자 요청 접근 차단 `404`/`403`).
+  - **요청 조회 소유자 검증:** 조직 API의 `GET /api/requests` 및 `GET /api/requests/:requestId`는 로그인 세션의 `ownerEnrollmentId`와 일치하는 본인 요청만 반환합니다(타 사용자 요청 접근 차단 `404`/`403`). 상태를 바꾸는 수동 재확인 `POST /api/requests/:requestId/reconcile`에도 같은 소유자 검증을 적용합니다.
 
 ```text
 [인증된 요청 (ownerEnrollmentId) + requestId (Idempotency Key)]
@@ -299,7 +300,7 @@
    txId = proposal.getTransactionId()   // 제출 전 txId 즉시 확보
    -> endorsedTx = await proposal.endorse()
         |--- [실패] 보증 단계 확정 실패:
-        |           -> GatewayError.details[].message에서 "PORTTRUST_ERR:<HTTP>:<CODE>:<msg>" 파싱
+        |           -> GatewayError.details[].message 문자열 안에서 "PORTTRUST_ERR:<HTTP>:<CODE>:<msg>" 검색·파싱
         |           -> 매칭 시 체인코드 비즈니스/권한 거부(400/403/409), 미매칭(Peer 연결 불가·보증 수집 실패) 시 503
         |           -> { status: "FAILED_ENDORSEMENT", txId, errorCode } 저장 후 안전하게 에러 응답
         v
@@ -329,13 +330,14 @@
     - **`SUBMITTING` / `PENDING` / `UNKNOWN` (`txId !== null`):** 절대 자동 재제출하지 않고 리콘실러가 2s→5s→10s 백오프로 `qscc.GetTransactionByID(channel, txId)`를 폴링합니다.
   - **만료 조건(`UNKNOWN_EXPIRED`)과 Peer 장애 분리:**
     - `qscc.GetTransactionByID`가 **자사 Peer 연결 불가·타임아웃 등 인프라 오류**를 반환하면 만료 타이머를 정지(`reconcileState = "PAUSED_PEER_UNAVAILABLE"`)합니다.
-    - **자사 Peer가 정상 응답으로 "트랜잭션 미출현(`Entry not found`)"을 반환한 유효 확인 누적 시간(`reconcileElapsedValidSec`)**만 `TX_RECONCILE_TIMEOUT_SEC`(기본 180초)에 산입하며, 이를 초과할 때만 **`UNKNOWN_EXPIRED`**로 종결합니다.
+    - **자사 Peer가 "트랜잭션 미출현"을 반환한 유효 확인 누적 시간(`reconcileElapsedValidSec`)**만 `TX_RECONCILE_TIMEOUT_SEC`(기본 180초)에 산입하며, 이를 초과할 때만 **`UNKNOWN_EXPIRED`**로 종결합니다.
+    - **미출현 판별 규칙:** 미출현도 정상 결과가 아니라 `GatewayError`로 전달됩니다. Fabric `2.5.17`의 `qscc` 원문은 `Failed to get transaction with id <txId>, error no such transaction ID [<txId>] in index`이므로, 오류 메시지 또는 `details[].message`에 **`no such transaction ID [<txId>] in index`**가 포함될 때만 미출현으로 판정합니다. 그 외 오류는 모두 확인 실패로 보고 만료 타이머를 정지합니다. 이 문구는 Fabric 버전에 의존하므로 Gate 0b에서 실측하고 테스트로 고정합니다.
     - 원장에서 발견되면 `validationCode`에 따라 `COMMITTED` / `INVALID_MVCC` / `INVALID_ENDORSEMENT_POLICY` / `INVALID_OTHER`로 최종 확정합니다.
-    - **만료 후 늦은 커밋 보정:** 수동 재조회(`GET /api/requests/:requestId?reconcile=true`) 등에서 해당 `txId`가 늦게 발견되면 `UNKNOWN_EXPIRED`를 실제 원장 결과(`COMMITTED` / `INVALID_*`)로 바로잡습니다.
+    - **만료 후 늦은 커밋 보정:** 요청 소유자가 조직 포털에서 수동 재확인(`POST /api/requests/:requestId/reconcile`)을 실행해 해당 `txId`가 늦게 발견되면 `UNKNOWN_EXPIRED`를 실제 원장 결과(`COMMITTED` / `INVALID_*`)로 바로잡습니다. 미출현이거나 Peer에 연결할 수 없으면 기존 상태를 유지하며, 거래를 재제출하지 않습니다.
     - **재시도 중복 방지:** 컨테이너 중복 등록은 `activeHandover:{containerNo}`, 정정 중복 제안은 `handover.activeCorrectionId`로 체인코드 수준에서 MVCC 원자 차단합니다.
 
 - **보증 단계 오류 파싱 규약 및 HTTP 에러 코드 매핑:**
-  - **체인코드 정형 오류 포맷:** Fabric Gateway `Endorse`는 체인코드 비즈니스 오류와 Peer 연결 불가 모두 gRPC `codes.Aborted`로 반환할 수 있으므로(`GatewayError.details: ErrorDetail[]`), 체인코드는 모든 입력·권한·상태·도메인 오류를 **`PORTTRUST_ERR:<HTTP_STATUS>:<ERROR_CODE>:<message>`** 형식으로 throw합니다. API 에러 매퍼는 `err.details[].message`에서 `PORTTRUST_ERR:` 접두사를 파싱해 `400`/`403`/`409`와 `errorCode`로 매핑하며, 해당 접두사가 없고 Peer 연결 불가·보증 수집 실패에 해당하는 경우에만 `503 FAILED_ENDORSEMENT`로 매핑합니다.
+  - **체인코드 정형 오류 포맷:** Fabric Gateway `Endorse`는 체인코드 비즈니스 오류와 Peer 연결 불가 모두 gRPC `codes.Aborted`로 반환할 수 있으므로(`GatewayError.details: ErrorDetail[]`), 체인코드는 모든 입력·권한·상태·도메인 오류를 **`PORTTRUST_ERR:<HTTP_STATUS>:<ERROR_CODE>:<message>`** 형식으로 throw합니다. Gateway가 메시지 앞에 `chaincode response 500, `을 붙이므로 API 에러 매퍼는 `startsWith`가 아니라 **문자열 안에서 `/PORTTRUST_ERR:(\d{3}):([A-Z0-9_]+):([\s\S]*)/`를 검색**합니다. `err.details[]` 중 하나라도 일치하면 `400`/`403`/`409`와 `errorCode`로 매핑하며, 일치 항목이 없고 Peer 연결 불가·보증 수집 실패에 해당하는 경우에만 `503 FAILED_ENDORSEMENT`로 매핑합니다.
   - 입력 검증 오류 (`INVALID_CHECK_INPUT`, `NO_ABNORMALITY_FOR_DIRECT_DISPUTE`, ISO 6346/형식 오류) → **HTTP `400 Bad Request`**
   - 미인증 요청 → **HTTP `401 Unauthorized`**
   - 체인코드 권한 거부 (`WRONG_MSP`, `UNAUTHORIZED_ROLE`, `UNASSIGNED_DRIVER`, `SELF_APPROVAL_FORBIDDEN`) → **HTTP `403 Forbidden`**
@@ -389,15 +391,15 @@
 - **선택:** **TypeScript (`fabric-contract-api` `2.5.8`)** — `shared/` 공용 정규화·검증 로직 공유 및 AI 에이전트 협업 효율 극대화, WSL2 메모리 `8GB` 할당.
 
 ### 3.9 3개 화면 구성 및 기술 트레이스 요소
-1. **터미널 포털 (`/terminal` → `api-terminal`):** 로컬 로그인, 반출 등록(ISO 6346 체크디지트·합의 취소 건 재등록 `supersedesHandoverId`), 증빙 업로드, 터미널 업무 승인, `REGISTERED` 취소(`CANCELLED`), 이의 제기, 정정 제안·철회(`WithdrawCorrection`)·상대방 제안 승인/반려, 본인 요청 추적.
-2. **운송사 포털 (`/carrier` → `api-carrier`):** 로컬 로그인(시연용 실제 로그인 API 호출 계정 전환기 포함: `carrier_drv_01` ↔ `carrier_drv_02` `403` 차단 시연), 배정 건 조회, `carrierCheck`(`observedSealNo`, `sealIntact`, `additionalDamage` 등) 입력 및 증빙 추가, 이상 발견 시 `observedCheck` 포함 `DISPUTED` 직행, 운송사 업무 승인, 이의 제기, 정정 제안·철회(`WithdrawCorrection`)·상대방 제안 승인/반려, 본인 요청 추적.
+1. **터미널 포털 (`/terminal` → `api-terminal`):** 로컬 로그인, 반출 등록(ISO 6346 체크디지트·합의 취소 건 재등록 `supersedesHandoverId`), 증빙 업로드, 터미널 업무 승인, `REGISTERED` 취소(`CANCELLED`), 이의 제기, 정정 제안·철회(`WithdrawCorrection`)·상대방 제안 승인/반려, 본인 요청 추적·수동 원장 재확인.
+2. **운송사 포털 (`/carrier` → `api-carrier`):** 로컬 로그인(시연용 실제 로그인 API 호출 계정 전환기 포함: `carrier_drv_01` ↔ `carrier_drv_02` `403` 차단 시연), 배정 건 조회, `carrierCheck`(`observedSealNo`, `sealIntact`, `additionalDamage` 등) 입력 및 증빙 추가, 이상 발견 시 `observedCheck` 포함 `DISPUTED` 직행, 운송사 업무 승인, 이의 제기, 정정 제안·철회(`WithdrawCorrection`)·상대방 제안 승인/반려, 본인 요청 추적·수동 원장 재확인.
 3. **관제·감사 대시보드 (`/monitor` → `api-monitor`, 읽기 전용):**
    - **2축 관제 배지:** Peer 헬스(`peer0.terminal: UP/DOWN`, `peer0.carrier: UP/DOWN`) + 원장 정합성(`MATCHED` / `SYNCING` / `SYNC_STALLED` / `DIVERGED` / `UNAVAILABLE`)
    - **이중 계층 표시:** 기술 검증(`Endorsing MSPs`, `Tx ID`, `Block Number`, `Validation Code`, `COMMIT_HASH`)과 업무 승인(`Terminal` / `Carrier` 서명·`approvedPayloadHash`) 분리 표시
    - **시각 분리 표기:** `txProposalTime` (거래 제안 시각) vs `reportedAt` (현장 신고 시각)
    - **원본 + 합의 정정 오버레이 & 타임라인 병합:** `getHistoryForKey` + `GetDisputesByHandover` + `GetCorrectionsByHandover` 병합 표시 및 `CORRECTION_ACCEPTED` 정정값 오버레이 표기
    - **증빙 무결성 검증 버튼:** `VERIFIED` / `MISMATCH` / `MISSING` 3상태 구분 표시
-   - **통합 요청 추적 패널:** 양 조직 API의 `/internal/requests` 집계 표시(`ownerEnrollmentId`, `requestId`, `txId`, `status`, `reconcileState`, `reconcileElapsedValidSec`) + 수동 원장 재확인 버튼(단일 API 장애 시 graceful degradation)
+   - **통합 요청 추적 패널:** 양 조직 API의 `/internal/requests` 집계 표시(`ownerEnrollmentId`, `requestId`, `txId`, `status`, `reconcileState`, `reconcileElapsedValidSec`) + **원장 조회 버튼**(`GET /api/ledger/transactions/:txId`: 양측 Peer의 `qscc.GetTransactionByID` 결과만 표시하고 요청 상태는 변경하지 않음; 상태를 바꾸는 재확인은 각 조직 포털에서만 가능). 단일 API 장애 시 graceful degradation
 
 ---
 
@@ -407,9 +409,9 @@
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **단일 기관 승인 시 인계 완료 불가 + Peer 보증 분리** | (a) 터미널만 업무 승인 후 상태 확인 (b) 단일 Peer만으로 `RegisterHandover` 강제 제출 (`peer chaincode invoke --peerAddresses peer0.terminal:7051` 또는 Gateway `endorsingOrganizations: ['TerminalOrgMSP']`) | (a) `PARTIALLY_APPROVED` 유지 (b) Orderer 제출 후 커밋 검증 단계 **`ENDORSEMENT_POLICY_FAILURE`(Validation Code 10)**로 커밋 거부 (`HTTP 422`) | Jest 통합 테스트 + 단일 Peer `--peerAddresses` / Gateway `ENDORSEMENT_POLICY_FAILURE` 로그 캡처 |
 | **2** | **인증·권한·중복 배차·파손/봉인 정합성·동결·교착·기존 파손 허용·일방 취소 차단 및 이상 직행 분기** | 미인증(`401`), `auditor` 쓰기, 동일 `containerNo` 중복 등록(`409 CONTAINER_ALREADY_ACTIVE`), 미배정 기사(`carrier_drv_02`) 확인/승인/분쟁/정정 및 `carrier_drv_01`의 `requestId` 재사용 시 우회 차단(`403`), 모순 파손 입력(`T=F, C=T, add=F` → `400 INVALID_CHECK_INPUT`), 봉인 훼손(`sealIntact=false`)·`sealMatched` 위조 차단(`409 CHECK_ABNORMAL_USE_DISPUTE`), 기존 신고 파손(`T=T, C=T, add=F`) 정상 전이, `carrierCheck` 전 첫 승인, 불일치 `expectedPayloadHash`, 기승인 중복 승인, 일방 취소 차단, 이상 시 `observedCheck` 포함 `REGISTERED`→`DISPUTED` 직행(`dispute:*` 저장), `DISPUTED` 중복 제기·미명시 전이(`409 INVALID_STATE_TRANSITION`) | `400` / `401` / `403` / `409` 각각 `PORTTRUST_ERR:` 파싱으로 정확 매핑(`503` 오분류 없음), 기존 파손 정상 인계 성공 및 이상 직행 시 `dispute:*`(`observedCheck` 포함) 생성 + `DISPUTED` 전이 | 16+ 인증/권한/중복배차/정합성/상태 조합 API 통합 테스트 통과 로그 |
-| **3** | **결정론적 MVCC 충돌 재현** | 단순 `Promise.all` 대신 **`newProposal()` → `endorse()`를 양쪽 거래 모두 완료한 뒤 배리어(barrier) 대기 후 거의 동시에 `submit()`** 실행 (동일 `handoverId` 승인 경합 및 동일 `containerNo` 동시 등록 각각 검증) | 두 거래가 동일 월드스테이트 버전을 읽고 보증 완료된 상태에서 제출되어 **1건 `COMMITTED`(200), 1건 `MVCC_READ_WRITE_CONFLICT`(Code 11, 409)** 결정론적 재현 | `tests/e2e/mvcc-barrier.test.ts` 실행 결과 JSON + 원장 히스토리 1회 전이 확인 |
+| **3** | **결정론적 MVCC 충돌 재현** | 단순 `Promise.all` 대신 **`newProposal()` → `endorse()`를 양쪽 거래 모두 완료한 뒤 배리어(barrier) 대기 후 거의 동시에 `submit()`** 실행 (동일 `handoverId` 승인 경합 및 동일 `containerNo` 동시 등록 각각 검증). **늦은 커밋:** 등록 거래 A를 보증만 받고 보류 → 같은 컨테이너의 거래 B를 등록·취소까지 완료 → A를 `submit()` | 두 거래가 동일 월드스테이트 버전을 읽고 보증 완료된 상태에서 제출되어 **1건 `COMMITTED`(200), 1건 `MVCC_READ_WRITE_CONFLICT`(Code 11, 409)** 결정론적 재현. 늦은 커밋 A도 Code 11로 거부 | `tests/e2e/mvcc-barrier.test.ts` 실행 결과 JSON + 원장 히스토리 1회 전이 확인 |
 | **4** | **증빙 무결성 3상태 검증 및 변조 파일 덮어쓰기 차단** | (a) 원본 검증 (b) 1바이트 추가 후 재검증 (c) 변조 상태 파일에 동일 원본 재업로드 시도 (d) 파일 삭제/이동 후 재검증 (e) 정상 동일 파일 재업로드 시 Write-Once 확인 | (a) `VERIFIED` (b) `MISMATCH` (c) 덮어쓰기 차단 + **`EVIDENCE_CORRUPTED_ON_DISK`** 경보 (d) `MISSING` (e) 기존 파일 유지 | 증빙 무결성 자동화 테스트 로그 |
-| **5** | **Peer 중단 오표시 방지·타임아웃 분리·재시작/운영 리콘실러·동기화** | (a) `docker stop peer0.carrier` 후 신규 등록/승인 요청 (b) `submit()` 타임아웃(`UNKNOWN`) 및 `getStatus()` 타임아웃(`PENDING`) 모의 + 동일/상이 fingerprint 및 타 사용자 동일 `requestId` 재요청 (c) 자사 Peer 중단 중 만료 타이머 정지(`PAUSED_PEER_UNAVAILABLE`) vs 정상 미출현 누적 후 `UNKNOWN_EXPIRED` 및 늦은 커밋 보정 + 컨테이너 재시작(`INIT`→`FAILED_INTERRUPTED`) (d) `docker start peer0.carrier` 후 복구 | (a) 보증 단계 확정 실패 **`503`** (`FAILED_ENDORSEMENT`, 완료 오표시 금지) + 관제 `peer0.carrier: DOWN`, 원장 `UNAVAILABLE` (b) `202` 반환, 동일 사용자 동일 fingerprint 재제출 차단·상이 fingerprint `409 IDEMPOTENCY_KEY_CONFLICT`·타 사용자는 별도 멱등 공간 평가 (c) Peer 장애 중 조기 만료 없음, 자동 재제출 없이 복구·만료·보정 확인 (d) `SYNCING` → `MATCHED` | 장애 주입·리콘실러 복구 스크립트 로그 + 블록 높이 시계열 |
+| **5** | **Peer 중단 오표시 방지·타임아웃 분리·재시작/운영 리콘실러·동기화** | (a) `docker stop peer0.carrier` 후 신규 등록/승인 요청 (b) `submit()` 타임아웃(`UNKNOWN`) 및 `getStatus()` 타임아웃(`PENDING`) 모의 + 동일/상이 fingerprint 및 타 사용자 동일 `requestId` 재요청 (c) 자사 Peer 중단 중 만료 타이머 정지(`PAUSED_PEER_UNAVAILABLE`) vs 정상 미출현 누적 후 `UNKNOWN_EXPIRED`(실제 `qscc` 미출현 문구로 판정) 및 소유자 수동 재확인(`POST .../reconcile`)으로 늦은 커밋 보정 + 컨테이너 재시작(`INIT`→`FAILED_INTERRUPTED`) (d) `docker start peer0.carrier` 후 복구 | (a) 보증 단계 확정 실패 **`503`** (`FAILED_ENDORSEMENT`, 완료 오표시 금지) + 관제 `peer0.carrier: DOWN`, 원장 `UNAVAILABLE` (b) `202` 반환, 동일 사용자 동일 fingerprint 재제출 차단·상이 fingerprint `409 IDEMPOTENCY_KEY_CONFLICT`·타 사용자는 별도 멱등 공간 평가 (c) Peer 장애 중 조기 만료 없음, 자동 재제출 없이 복구·만료·보정 확인 (d) `SYNCING` → `MATCHED` | 장애 주입·리콘실러 복구 스크립트 로그 + 블록 높이 시계열 |
 | **6** | **양측 Peer 독립 Gateway `qscc` + `COMMIT_HASH` 비교 및 `DIVERGED`/`SYNC_STALLED` 판정** | (a) 실제 네트워크에서 `api-monitor`가 2개 독립 Gateway(`endorsingOrganizations` 고정)로 양측 `qscc.GetChainInfo`·`GetBlockByNumber`(`COMMIT_HASH` 포함) 호출 (b) `peer0.carrier` 중지 시 우회 없이 `DOWN`/`UNAVAILABLE` 확인 (c) `qscc` 모의 응답 단위 테스트로 `DIVERGED`(동일 높이 및 공통 최소 높이 불일치)와 `SYNC_STALLED` 검증 | (a) 정상 시 `MATCHED` (b) 거짓 `MATCHED` 없이 `DOWN`/`UNAVAILABLE` (c) 모의 테스트에서 `DIVERGED`·`SYNC_STALLED` 정확 판정 | `scripts/verify-ledger-sync.ts` 출력 + `tests/unit/monitor-sync.test.ts` 통과 로그 + 대시보드 스냅샷 |
 | **7** | **정정 제안 단독 효력 차단·1건 제한·제안자 철회·2갈래 합의 해소 및 핵심 필드 불변 검증** | `DISPUTED` 건에 대해 `TerminalOrg`가 `ProposeCorrection` 호출 후 (a) 중복 `ProposeCorrection` 시도 (b) `TerminalOrg` 자기 수락 및 `carrier_drv_02` 미배정 승인 시도 (c) `WithdrawCorrection` 철회 후 새 `seq` 재제안 (d) 배정 기사 `carrier_drv_01`이 `ApproveCorrection` 호출(`CONFIRM_HANDOVER` 시 `disputedFromStatus = null`·오버레이 표시, `CANCEL_BY_AGREEMENT` 시 `cancelReason` 기록·조건부 `activeHandover` 해제·`supersedesHandoverId` 1회 재등록 및 2차 재등록 거부 각각 검증) | (a) `409 ACTIVE_CORRECTION_EXISTS` 차단 (b) `403` 차단 (c) `CORRECTION_WITHDRAWN` 보존 및 `activeCorrectionId = null` 해제 (d) 단일 거래로 `CORRECTION_ACCEPTED` + `handover.status` 전이, 원본 핵심 필드·`approvals`·`frozenPayloadHash` 100% 불변 유지 | `tests/e2e/correction-approval.test.ts` 통과 로그 + 원본/분쟁/정정 키 조회 비교 |
 
@@ -444,7 +446,7 @@
 
 > **Stage 0 최우선 관문 (Gate 0a → Gate 0b 2단계 분할):**  
 > - **Gate 0a (환경·호환성 검증):** 표준 `fabric-samples/test-network` (`5789681`, `Org1MSP`/`Org2MSP`) + 고정 이미지(`2.5.17`/`1.5.22`/`3.4.2`/`fabric-nodeenv:2.5.8`)로 네트워크 기동 후 **최소 체인코드 쓰기 거래 1건 보증 → 커밋 → 양측 Peer 조회 성공** 확인. 이 시점에 Node.js·`@hyperledger/fabric-protos` 정확한 패치 버전을 실측·잠금합니다.  
-> - **Gate 0b (커스텀 네트워크 전환):** `TerminalOrgMSP`/`CarrierOrgMSP`/`porttrust-channel` 커스텀 네트워크(조직명 치환 + `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8` + `network.sh` L76/L122 및 Compose `:latest` 전면 제거 + Fabric CA `:ecert` 속성 계정 등록 + CouchDB 3.4.2) 전환 후 동일 관문 및 `qscc` `COMMIT_HASH` 조회 성공 확인.
+> - **Gate 0b (커스텀 네트워크 전환):** `TerminalOrgMSP`/`CarrierOrgMSP`/`porttrust-channel` 커스텀 네트워크(조직명 치환 + `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8` + `network.sh` L76/L122 및 Compose `:latest` 전면 제거 + Fabric CA `:ecert` 속성 계정 등록 + CouchDB 3.4.2) 전환 후 동일 관문 및 `qscc` `COMMIT_HASH` 조회 성공 확인. 존재하지 않는 `txId`로 `qscc.GetTransactionByID`를 호출해 미출현 오류 문구도 실측·기록합니다.
 
 ### 5.3 보안·비식별화 및 `.gitignore` 규칙
 ```gitignore
@@ -528,3 +530,9 @@ coverage/
 | **실제 결함 — 높음 (1건)** | `V1` | `activeHandover:{containerNo}` 키로 동일 컨테이너 중복 배차·늦은 커밋 MVCC 차단(`409 CONTAINER_ALREADY_ACTIVE`), 종료 시 `현재값 === handoverId` 조건부 해제(사후 분쟁 취소 시 신규 잠금 오삭제 방지), `supersedesHandoverId` 동일 컨테이너·`supersededByHandoverId === null` 1회 대체 검증 |
 | **실제 결함 — 중간 (5건)** | `V2`, `V3`, `V4`, `V5`, `V6` | 모순 파손 입력 차단(`400 INVALID_CHECK_INPUT`, `V2`), `carrierCheck.sealIntact` 및 `DisputeRecord.observedCheck` 구조화·직행 이상 검증(`V3`), 제안 기관 전용 `WithdrawCorrection`·`CORRECTION_WITHDRAWN`(`V4`), 기동+운영 중 상시 리콘실러 및 Peer 정상 응답 "미출현" 누적 시간만 만료 산입(`PAUSED_PEER_UNAVAILABLE`, `V5`), `PRIMARY KEY (ownerEnrollmentId, requestId)` 사용자별 멱등 분리·`requestFingerprint`에 `ownerEnrollmentId` 포함·조회 API 소유자 검증(`V6`) |
 | **낮은 항목 (6건)** | `L1`~`L6` | `ApprovalSnapshot`에 `schemaVersion: 1`+`handoverId`(`L1`), 상태표 기본 `409 INVALID_STATE_TRANSITION` 및 `409 CHECK_ABNORMAL_USE_DISPUTE`(`L2`), `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8` 및 `network.sh` L76/L122 `:latest` 치환 명시·Node/`fabric-protos`/SQLite 패치 버전은 Stage 0a/2 실측 시 잠금(`L3`), 일정 합계 `38–49시간` 정정(`L4`), 해소 후 `disputedFromStatus = null`·`cancelReason`·`proposedChanges` 구조화 및 오버레이 표기(`L5`), 체인코드 `PORTTRUST_ERR:<HTTP>:<CODE>:<msg>` 접두사 + `GatewayError.details[].message` 파싱으로 `400`/`403`/`409`와 `503` 구분(`L6`) |
+
+### 8.3 v2.3 → v2.4 반영 (v2.3 검수 보완 `W1`~`W4`)
+| 구분 | 항목 | v2.4 반영 내용 |
+| :--- | :--- | :--- |
+| **중간 (1건)** | `W2` | `qscc` 미출현 판별 문구를 실제 원문(`no such transaction ID [<txId>] in index`)으로 정정, 그 외 오류는 만료 타이머 정지, Gate 0b 실측 항목 추가 |
+| **낮음 (3건)** | `W1`, `W3`, `W4` | `activeHandover` 해제를 `deleteState`에서 `{ handoverId: null }` 기록으로 변경하고 늦은 커밋 시나리오 추가(`W1`), `PORTTRUST_ERR:`를 메시지 문자열 안에서 검색하도록 명시(`W3`), 수동 재확인을 조직 포털의 소유자 전용 `POST /api/requests/:requestId/reconcile`로 옮기고 관제는 조회 전용 버튼으로 한정(`W4`) |
