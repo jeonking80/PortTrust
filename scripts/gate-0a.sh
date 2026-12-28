@@ -21,8 +21,10 @@ docker info >/dev/null 2>&1 || die "Docker에 연결할 수 없습니다."
 export PATH="$SAMPLES/bin:$PATH" FABRIC_CFG_PATH="$SAMPLES/config"
 
 # Peer가 체인코드 이미지를 빌드하며 남기는 중간 컨테이너. network.sh down은 이를 지우지 않는다.
+# 막 기동 중인 체인코드 컨테이너(dev-peer...)는 제외한다.
 build_leftovers() {
-  docker ps -aq --no-trunc --filter status=created --filter label=org.hyperledger.fabric.chaincode.type=NODE | sort
+  docker ps -a --no-trunc --filter status=created --filter label=org.hyperledger.fabric.chaincode.type=NODE \
+    --format '{{.ID}} {{.Names}}' | awk '$2 !~ /^dev-peer/ {print $1}' | sort
 }
 remove_new_leftovers() {
   local id image

@@ -9,6 +9,7 @@ ensure_env
 if [ -f "$NET/channel-artifacts/.ready" ]; then
   quiet "네트워크를 다시 시작하지 못했습니다." compose up -d
   for org in terminal carrier; do retry 60 as_org $org peer channel getinfo -c "$CHANNEL"; done
+  wait_orderer
   ok "기존 네트워크를 다시 시작했습니다(원장 유지)."
   exit 0
 fi
@@ -82,8 +83,11 @@ quiet "채널 구성 블록을 만들지 못했습니다." configtxgen -configPa
 quiet "노드를 시작하지 못했습니다." compose up -d
 retry 60 osnadmin channel list -o localhost:7053 --ca-file "$ORDERER_TLS/ca.crt" \
   --client-cert "$ORDERER_TLS/server.crt" --client-key "$ORDERER_TLS/server.key"
-osnadmin channel join --channelID "$CHANNEL" --config-block "$BLOCK" -o localhost:7053 --ca-file "$ORDERER_TLS/ca.crt" \
-  --client-cert "$ORDERER_TLS/server.crt" --client-key "$ORDERER_TLS/server.key" | grep -q 'Status: 201' || die "Orderer 채널 참여 실패"
+# osnadmin은 거부돼도 종료 코드가 0일 수 있어 응답 상태로 판단한다.
+JOIN="$(osnadmin channel join --channelID "$CHANNEL" --config-block "$BLOCK" -o localhost:7053 --ca-file "$ORDERER_TLS/ca.crt" \
+  --client-cert "$ORDERER_TLS/server.crt" --client-key "$ORDERER_TLS/server.key" 2>&1)" || true
+grep -q 'Status: 201' <<<"$JOIN" || { echo "$JOIN" >&2; die "Orderer 채널 참여 실패"; }
 for org in terminal carrier; do retry 60 as_org $org peer channel join -b "$BLOCK"; done
+wait_orderer
 touch "$NET/channel-artifacts/.ready"
 ok "$CHANNEL 생성, peer0.terminal·peer0.carrier 참여 완료"

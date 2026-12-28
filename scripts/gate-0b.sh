@@ -7,11 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 KEEP=no; [ "${1:-}" = "--keep" ] && KEEP=yes
 precheck
 [ ! -e "$NET/channel-artifacts/.ready" ] || die "이미 만든 네트워크가 있습니다. 지워도 되면 scripts/network-down.sh 를 먼저 실행하세요."
-if [ -n "${NPM_CAFILE:-}" ]; then
-  [ -r "$NPM_CAFILE" ] || die "NPM_CAFILE을 읽을 수 없습니다: $NPM_CAFILE"
-  export NPM_CAFILE="$(realpath "$NPM_CAFILE")"
-  export NPM_CONFIG_CAFILE="$NPM_CAFILE"
-fi
+use_npm_cafile
 
 cleanup() {
   local rc=$?

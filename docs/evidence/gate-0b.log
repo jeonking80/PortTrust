@@ -21,9 +21,9 @@ peer0.terminal  hyperledger/fabric-peer:2.5.17
 [확인] 신원 CarrierOrgMSP / carrier_drv_01 / role=carrier_driver
 [확인] 신원 CarrierOrgMSP / carrier_drv_02 / role=carrier_driver
 [확인] 신원 CarrierOrgMSP / auditor_01 / role=auditor
-[확인] 양측 쓰기 커밋 VALID(0): tx 64e325feeae42d641c51fffbeaacd41a8317a824554c501533a31d81ff51cbfd, 블록 5
+[확인] 양측 쓰기 커밋 VALID(0): tx 8f9925fb543a1bd7f4789da22634a993f20891cf23cb1e9f8c4449c1679e1fc7, 블록 5
 [확인] 양측 Peer 조회와 CouchDB 리치 쿼리 결과 일치
-[확인] auditor qscc 조회, 양측 COMMIT_HASH 일치: 6178f8f8cc84f9b4e5a353b01bca18d6d4231eab79bb9d3a5f4d2686f5385903
+[확인] auditor qscc 조회, 양측 COMMIT_HASH 일치: 60041f1c06cb7fb2c816b506ae8fc476a20e83441837d60a2a01880c3e432e54
 [확인] 거래에 TerminalOrgMSP·CarrierOrgMSP 양측 보증 서명 확인
 [실측] auditor 쓰기 거부: code=10 ["10 ABORTED: failed to endorse transaction, see attached details for more info","chaincode response 500, PORTTRUST_ERR:403:UNAUTHORIZED_ROLE:role=auditor"]
 [확인] 양측 auditor 쓰기 차단(PORTTRUST_ERR:403:UNAUTHORIZED_ROLE)
@@ -31,3 +31,4 @@ peer0.terminal  hyperledger/fabric-peer:2.5.17
 [실측] 미출현 오류: code=2 ["2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index","chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index"]
 [확인] 양측 미출현 판별 문구 일치
 [통과] Gate 0b
+[확인] 네트워크와 원장을 삭제했습니다.

@@ -6,10 +6,23 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 [ $# -eq 3 ] || die "사용법: scripts/deploy-cc.sh <체인코드 폴더> <이름> <버전>"
 SRC="$(cd "$1" && pwd)" NAME="$2" VERSION="$3" LABEL="$2_$3"
 precheck
+use_npm_cafile
 [ -f "$NET/channel-artifacts/.ready" ] || die "먼저 scripts/network-up.sh 를 실행하세요."
 [ -f "$SRC/package-lock.json" ] || die "의존성 고정을 위해 package-lock.json이 필요합니다: $SRC"
-grep -q "\"fabric-shim\": \"$FABRIC_CHAINCODE_NODE_VERSION\"" "$SRC/package.json" \
-  || die "fabric-shim은 정확히 $FABRIC_CHAINCODE_NODE_VERSION 이어야 합니다."
+# Peer는 npm ci --omit=dev만 하고 TypeScript를 컴파일하지 않는다. 진입 파일이 없어도 배포는 성공하고
+# 첫 호출에서야 실패하므로 여기서 막는다.
+node - "$SRC" "$FABRIC_CHAINCODE_NODE_VERSION" <<'JS' || die "체인코드 폴더 점검 실패: $SRC"
+const path = require('node:path');
+const [src, version] = process.argv.slice(2);
+const pkg = require(path.join(src, 'package.json'));
+const errors = ['fabric-shim', 'fabric-contract-api']
+  .filter((name) => pkg.dependencies?.[name] !== version)
+  .map((name) => `${name}은 정확히 ${version} 이어야 합니다(현재: ${pkg.dependencies?.[name] ?? '없음'}).`);
+const main = pkg.main ?? 'index.js';
+try { require.resolve(path.join(src, main)); } catch { errors.push(`진입 파일이 없습니다: ${main} (먼저 빌드하세요)`); }
+errors.forEach((e) => console.error(e));
+process.exit(errors.length ? 1 : 0);
+JS
 
 # 1. 패키징. 사내 프록시용 CA(NPM_CAFILE)는 임시 사본에만 넣는다.
 STAGE="$FABRIC_HOME/cc-stage/$NAME" PKG="$FABRIC_HOME/cc-stage/$LABEL.tar.gz"
@@ -34,13 +47,16 @@ install() {
     || { show_error "$FABRIC_HOME/cc-stage/install-$1.log"; return 1; }
 }
 install terminal & P1=$!; install carrier & P2=$!
-wait $P1 || die "peer0.terminal 설치 실패"; wait $P2 || die "peer0.carrier 설치 실패"
+# 한쪽이 실패해도 다른 쪽 빌드가 끝난 뒤에 정리해야 하므로 둘 다 기다린다.
+RC1=0; wait $P1 || RC1=$?
+RC2=0; wait $P2 || RC2=$?
+[ $RC1 -eq 0 ] || die "peer0.terminal 설치 실패"
+[ $RC2 -eq 0 ] || die "peer0.carrier 설치 실패"
 
 # 3. 양측 승인 → 커밋
 SEQ="$(as_org terminal peer lifecycle chaincode querycommitted -C "$CHANNEL" -n "$NAME" 2>/dev/null | sed -n 's/.*Sequence: \([0-9]*\).*/\1/p' || true)"
 SEQ=$(( ${SEQ:-0} + 1 ))
 POLICY="AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')"
-ORDERER=(-o localhost:7050 --ordererTLSHostnameOverride orderer.porttrust --tls --cafile "$ORDERER_TLS/ca.crt")
 DEF=(--channelID "$CHANNEL" --name "$NAME" --version "$VERSION" --sequence "$SEQ" --signature-policy "$POLICY")
 LOG="$FABRIC_HOME/cc-stage/lifecycle.log"; : > "$LOG"
 for org in terminal carrier; do

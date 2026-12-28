@@ -13,9 +13,17 @@ ok() { echo "[확인] $*"; }
 
 precheck() {
   local c
-  for c in docker openssl npm; do command -v "$c" >/dev/null || die "$c 명령이 없습니다."; done
+  for c in docker openssl node npm; do command -v "$c" >/dev/null || die "$c 명령이 없습니다."; done
   docker info >/dev/null 2>&1 || die "Docker에 연결할 수 없습니다."
   [ -x "$FABRIC_HOME/fabric-samples/bin/peer" ] || die "먼저 scripts/install-pinned.sh 를 실행하세요."
+}
+
+# 사내 프록시용 CA(NPM_CAFILE)를 확인하고 이 PC의 npm에도 적용한다.
+use_npm_cafile() {
+  [ -n "${NPM_CAFILE:-}" ] || return 0
+  [ -r "$NPM_CAFILE" ] || die "NPM_CAFILE을 읽을 수 없습니다: $NPM_CAFILE"
+  NPM_CAFILE="$(realpath "$NPM_CAFILE")"
+  export NPM_CAFILE NPM_CONFIG_CAFILE="$NPM_CAFILE"
 }
 
 # 비밀값은 처음 한 번 무작위로 만들고 커밋하지 않는다.
@@ -52,6 +60,15 @@ as_org() { # terminal|carrier 명령...
   CORE_PEER_TLS_ENABLED=true CORE_PEER_LOCALMSPID=$msp CORE_PEER_ADDRESS=localhost:$port \
     CORE_PEER_TLS_ROOTCERT_FILE="$base/peers/peer0.$org/tls/ca.crt" \
     CORE_PEER_MSPCONFIGPATH="$base/users/${org}_admin/msp" "$@"
+}
+
+ORDERER=(-o localhost:7050 --ordererTLSHostnameOverride orderer.porttrust --tls --cafile "$ORDERER_TLS/ca.crt")
+
+# Orderer가 거래를 받을 수 있을 때까지 기다린다. Raft 리더가 뽑히기 전에는 관리 API(osnadmin)가 응답해도
+# 거래는 "no Raft leader"로 거부된다. 블록 조회는 리더가 있어야 성공하므로 이것으로 판단한다.
+wait_orderer() {
+  retry 60 as_org terminal peer channel fetch newest "$NET/channel-artifacts/newest.block" -c "$CHANNEL" "${ORDERER[@]}" \
+    || die "Orderer가 준비되지 않았습니다."
 }
 
 # Peer가 체인코드 이미지를 빌드하며 남기는 중간 컨테이너 목록.
