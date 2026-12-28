@@ -38,7 +38,7 @@
 - CA·CouchDB 비밀번호는 처음 실행할 때 무작위로 만들어 `network/.env`에 저장합니다. 인증서·개인키와 함께 커밋되지 않습니다.
 - `scripts/gate-0b/probe-chaincode`는 점검용이며 업무 체인코드가 아닙니다.
 - 체인코드 설치가 `invalid UTF-8`로 실패하면 이미지 빌드(npm) 오류를 Peer가 전달하지 못한 것입니다. 원인은 `docker logs peer0.terminal`에서 확인합니다.
-- 재시작 직후 1.6~6.9초 동안은 Orderer 관리 API가 응답해도 거래가 `no Raft leader`로 거부됩니다. `network-up.sh`는 블록 조회가 성공할 때까지 기다립니다. Stage 2 API도 Orderer 재시작 직후의 이 오류를 재시도 대상으로 다뤄야 합니다.
+- 재시작 직후 1.6~6.9초 동안은 Orderer 관리 API가 응답해도 거래가 `no Raft leader`로 거부됩니다. `network-up.sh`는 블록 조회가 성공할 때까지 기다립니다. Stage 2 API는 이 확정 거부를 접수 여부를 모르는 타임아웃(`UNKNOWN`, 자동 재제출 금지)과 구분해야 합니다.
 
 ## Stage 1로 넘길 사항
 - Peer는 `npm ci --omit=dev`만 실행하고 TypeScript를 컴파일하지 않습니다. 배포 전에 빌드하세요. `deploy-cc.sh`는 진입 파일이 없으면 중단하지만, 오래된 빌드 결과인지는 판별하지 못합니다.

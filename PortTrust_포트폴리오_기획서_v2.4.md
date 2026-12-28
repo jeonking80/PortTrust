@@ -1,6 +1,6 @@
 # PortTrust — 블록체인 기반 항만 화물 인수·인계 검증 시스템 (v2.4)
 
-> **문서 용도:** 개발 포트폴리오 대표 프로젝트 기획서 및 AI 코딩 에이전트 구현 명세서 (v2.4 — v2.1→v2.2 교차 검토 24건 + v2.2 검수 피드백 `V1`~`V6`·`L1`~`L6` + v2.3 검수 보완 `W1`~`W4` 반영)  
+> **문서 용도:** 개발 포트폴리오 대표 프로젝트 기획서 및 AI 코딩 에이전트 구현 명세서 (v2.4 — v2.1→v2.2 교차 검토 24건 + v2.2 검수 피드백 `V1`~`V6`·`L1`~`L6` + v2.3 검수 보완 `W1`~`W4` + Stage 0 실측·합의 3건 반영)  
 > **기준 버전:** v2.4 (2026-12-28)  
 > **고정 기술 기준 (Stage 0 호환성 실측 대상):** Hyperledger Fabric **`2.5.17`** *(2026-12-17 릴리스, 보안 강화 포함)* · Fabric CA **`1.5.22`** *(DB 스키마 호환성 유지)* · CouchDB **`3.4.2`** · `@hyperledger/fabric-gateway` **`1.13.0`** · `fabric-contract-api` / `fabric-shim` / `fabric-nodeenv` **`2.5.8`** *(Peer `CORE_CHAINCODE_NODE_RUNTIME` 명시 고정)* · Node.js **`>=22.12.0`** · TypeScript  
 > **데이터 고지:** 본 프로젝트의 모든 컨테이너 번호, 터미널·운송사 명칭, 봉인번호, 증빙 사진 및 담당자 계정은 **가상 시뮬레이션 데이터**이며 실제 선사·터미널·세관 시스템과 연동되지 않습니다.
@@ -110,6 +110,7 @@
 | `DISPUTED` | `ApproveCorrection` (`CANCEL_BY_AGREEMENT`) | 제안 기관의 반대 MSP (`CarrierOrgMSP`는 **배정 기사 일치**) | `CANCELLED` | 모든 `disputedFromStatus`에서 허용. 단일 거래에서 `correction` 확정 + `handover.status = CANCELLED` + `cancelReason = "CANCEL_BY_AGREEMENT: " + correction.reason` + `activeCorrectionId = null` + `resolvedCorrectionId` 기록 + **`activeHandover:{containerNo}`의 값이 `handoverId`일 때만 `null` 기록으로 해제** |
 | `CANCELLED` | *(모든 쓰기 호출)* | 모든 주체 | *(거부)* | 종결 상태. 신규 `handoverId`(`supersedesHandoverId` 참조)로 재등록만 가능 *(단, `RegisterHandover`가 원본의 `supersededByHandoverId`를 1회 설정하는 내부 갱신만 예외)* |
 | *(모든 상태)* | `auditor`의 쓰기 호출 | `role=auditor` | *(거부)* | 읽기 전용 계정. `403 UNAUTHORIZED_ROLE` 반환 |
+| *(인계 없음)* | `RegisterHandover` 외 모든 쓰기 호출 | 모든 주체 | *(거부)* | **존재하지 않는 `handoverId`/`correctionId`는 `404 NOT_FOUND`**. `RegisterHandover`의 `supersedesHandoverId`가 존재하지 않는 경우도 동일 |
 | *(표에 미명시된 모든 조합)* | *(허용 외 이벤트 호출)* | 모든 주체 | *(거부)* | **기본 거부 규칙: `409 INVALID_STATE_TRANSITION`** (예: `DISPUTED`/`HANDED_OVER`에서의 `RecordCarrierCheck`·`ApproveBy*`·`CancelHandover` 등) |
 
 #### B. 불변 정정 제안·합의·철회 상태 (별도 키 `correction:{handoverId}:{seq}`)
@@ -215,14 +216,14 @@
 - **관제 요청 집계 경로:** `api-monitor`는 SQLite 볼륨을 공유하지 않고, 내부 Docker 네트워크에서 각 조직 API의 읽기 전용 엔드포인트(`GET /internal/requests`, `GET /internal/requests/:orgRequestKey`, 내부 서비스 토큰 인증, 개인키·서명 원문 제외 `(orgMsp, ownerEnrollmentId, requestId, txId, status, ...)` 메타데이터만 반환)를 호출해 요청 상태를 집계합니다. 어느 한 조직 API가 다운되어도 다른 조직 API 결과 및 온체인 Peer 관제는 독립 동작(graceful degradation)합니다.
 
 ### 3.2 조직 구성 및 로컬 테스트 네트워크 vs 실운영 HA 차이
-- **로컬 검증 구성 (`fabric-samples/test-network` 커밋 `5789681` 기반 커스텀, Stage 0a→0b 2단계 전환):**
+- **로컬 검증 구성 (`network/`에 직접 정의, `fabric-samples/test-network` 커밋 `5789681`의 구성을 참고):**
   - Peer 조직 2개: `TerminalOrgMSP` (`peer0.terminal`), `CarrierOrgMSP` (`peer0.carrier`)
   - Ordering 조직 1개: `OrdererOrgMSP` (단일 노드 Raft Orderer)
-  - 인증기관: Fabric CA **`1.5.22`** (`-ca` 옵션, 조직별 루트 CA로 X.509 인증서·`:ecert` 속성 발급)
-  - 상태 DB: CouchDB **`3.4.2`** (`-s couchdb` 옵션, JSON 리치 쿼리 및 분리 인덱스 지원)
+  - 인증기관: Fabric CA **`1.5.22`** (조직별 루트 CA로 X.509 인증서·`:ecert` 속성 발급)
+  - 상태 DB: CouchDB **`3.4.2`** (JSON 리치 쿼리 및 분리 인덱스 지원)
 - **로컬 환경 한계 vs 실운영 HA 비교:**
 
-| 항목 | 로컬 포트폴리오 환경 (`test-network` 커스텀) | 실운영(Production) 목표 구조 |
+| 항목 | 로컬 포트폴리오 환경 (`network/`) | 실운영(Production) 목표 구조 |
 | :--- | :--- | :--- |
 | **Orderer 합의** | 단일 노드 Raft (SPOF 존재) | 3–5노드 다중 Raft 또는 Fabric v3.x BFT Ordering |
 | **조직별 Peer 수** | 각 조직 1 Peer (`peer0`) | 조직당 최소 2 Peer (Endorser/Committer 이중화) |
@@ -300,8 +301,10 @@
    txId = proposal.getTransactionId()   // 제출 전 txId 즉시 확보
    -> endorsedTx = await proposal.endorse()
         |--- [실패] 보증 단계 확정 실패:
-        |           -> GatewayError.details[].message 문자열 안에서 "PORTTRUST_ERR:<HTTP>:<CODE>:<msg>" 검색·파싱
-        |           -> 매칭 시 체인코드 비즈니스/권한 거부(400/403/409), 미매칭(Peer 연결 불가·보증 수집 실패) 시 503
+        |           -> GatewayError.details[].message에서 "PORTTRUST_ERR:<HTTP>:<CODE>:<msg>" 파싱
+        |           -> (1) 매칭 + 허용 코드(400/403/404/409): 체인코드 거부, 해당 코드로 응답
+        |           -> (2) 매칭 + 허용 외 코드, 또는 정형 접두사 없는 "chaincode response 500, ": 체인코드 예외, 500
+        |           -> (3) 그 외(Peer 연결 불가·보증 수집 실패): 503
         |           -> { status: "FAILED_ENDORSEMENT", txId, errorCode } 저장 후 안전하게 에러 응답
         v
 2. submit() 호출 직전 영구 저장 (CRITICAL):
@@ -337,14 +340,21 @@
     - **재시도 중복 방지:** 컨테이너 중복 등록은 `activeHandover:{containerNo}`, 정정 중복 제안은 `handover.activeCorrectionId`로 체인코드 수준에서 MVCC 원자 차단합니다.
 
 - **보증 단계 오류 파싱 규약 및 HTTP 에러 코드 매핑:**
-  - **체인코드 정형 오류 포맷:** Fabric Gateway `Endorse`는 체인코드 비즈니스 오류와 Peer 연결 불가 모두 gRPC `codes.Aborted`로 반환할 수 있으므로(`GatewayError.details: ErrorDetail[]`), 체인코드는 모든 입력·권한·상태·도메인 오류를 **`PORTTRUST_ERR:<HTTP_STATUS>:<ERROR_CODE>:<message>`** 형식으로 throw합니다. Gateway가 메시지 앞에 `chaincode response 500, `을 붙이므로 API 에러 매퍼는 `startsWith`가 아니라 **문자열 안에서 `/PORTTRUST_ERR:(\d{3}):([A-Z0-9_]+):([\s\S]*)/`를 검색**합니다. `err.details[]` 중 하나라도 일치하면 `400`/`403`/`409`와 `errorCode`로 매핑하며, 일치 항목이 없고 Peer 연결 불가·보증 수집 실패에 해당하는 경우에만 `503 FAILED_ENDORSEMENT`로 매핑합니다.
+  - **체인코드 정형 오류 포맷:** Fabric Gateway `Endorse`는 체인코드 비즈니스 오류와 Peer 연결 불가 모두 gRPC `codes.Aborted`로 반환할 수 있으므로(`GatewayError.details: ErrorDetail[]`), 체인코드는 모든 입력·권한·상태·도메인 오류를 **`PORTTRUST_ERR:<HTTP_STATUS>:<ERROR_CODE>:<message>`** 형식으로 throw합니다. Gateway가 메시지 앞에 `chaincode response 500, `을 붙이므로 API 에러 매퍼는 다음 순서로 판정합니다.
+    1. `err.details[].message` 중 하나라도 **`/(?:^|chaincode response 500,\s*)PORTTRUST_ERR:(\d{3}):([A-Z0-9_]+):([\s\S]*)/`**에 일치하고 상태 코드가 **`400`/`403`/`404`/`409`** 중 하나이면 그 코드와 `errorCode`로 매핑합니다. 접두 경계를 두어 메시지 중간에 우연히 포함된 문자열은 매칭하지 않습니다.
+    2. 일치하지만 허용 외 상태 코드이거나, 정형 접두사 없이 `chaincode response 500, `으로 시작하는 메시지가 있으면 체인코드의 예기치 못한 예외로 보고 **`500 CHAINCODE_ERROR`**로 매핑합니다. 원문은 서버 로그에만 남기고 클라이언트에는 보내지 않습니다.
+    3. 둘 다 아니고 Peer 연결 불가·보증 수집 실패에 해당하는 경우에만 `503 FAILED_ENDORSEMENT`로 매핑합니다.
+  - **적용 범위:** 업무 체인코드의 보증(`endorse`)과 조회(`evaluate`) 오류에 똑같이 적용합니다. 보증 거부는 gRPC `ABORTED`(10), 조회 오류는 `UNKNOWN`(2)로 오므로 gRPC 코드로 구분하지 않습니다. `qscc` 오류에도 `chaincode response 500, `이 붙으므로 이 매핑을 쓰지 않고 위의 **미출현 판별 규칙**만 적용합니다.
+  - **체인코드 검사 순서:** 여러 오류가 겹칠 때 결과가 달라지지 않도록 모든 쓰기 함수는 ① MSP·역할(`403`) → ② 입력 형식(`400`) → ③ 대상 존재(`404`) → ④ 배정 기사·자기 승인(`403`) → ⑤ 상태·도메인 규칙(`400`/`409`) 순서로 검사합니다.
   - 입력 검증 오류 (`INVALID_CHECK_INPUT`, `NO_ABNORMALITY_FOR_DIRECT_DISPUTE`, ISO 6346/형식 오류) → **HTTP `400 Bad Request`**
   - 미인증 요청 → **HTTP `401 Unauthorized`**
   - 체인코드 권한 거부 (`WRONG_MSP`, `UNAUTHORIZED_ROLE`, `UNASSIGNED_DRIVER`, `SELF_APPROVAL_FORBIDDEN`) → **HTTP `403 Forbidden`**
+  - 존재하지 않는 인계·정정 (`NOT_FOUND`) → **HTTP `404 Not Found`**
   - `MVCC_READ_WRITE_CONFLICT` (Code `11`) → **HTTP `409 Conflict`** (`status: "INVALID_MVCC"`)
   - 도메인·동결·잠금·멱등 충돌 (`CONTAINER_ALREADY_ACTIVE`, `PAYLOAD_FROZEN`, `CARRIER_CHECK_REQUIRED`, `PAYLOAD_HASH_MISMATCH`, `CANCEL_NOT_ALLOWED_AFTER_CHECK`, `ALREADY_APPROVED_BY_ORG`, `ALREADY_DISPUTED`, `ACTIVE_CORRECTION_EXISTS`, `CHECK_ABNORMAL_USE_DISPUTE`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_CONFLICT`) → **HTTP `409 Conflict`**
   - 커밋 검증 단계 `ENDORSEMENT_POLICY_FAILURE` (Code `10`) 및 기타 커밋 검증 실패 → **HTTP `422 Unprocessable Entity`** (`status: "INVALID_ENDORSEMENT_POLICY"` / `"INVALID_OTHER"`)
   - 보증 단계 Peer 연결 불가·보증 수집 실패 (`FAILED_ENDORSEMENT`, 원장 미커밋) → **HTTP `503 Service Unavailable`**
+  - 체인코드의 예기치 못한 예외 (`CHAINCODE_ERROR`, 원장 미커밋) → **HTTP `500 Internal Server Error`** (보증 단계에서 발생하면 요청 상태는 `FAILED_ENDORSEMENT`로 저장)
   - Submit 미확인(`UNKNOWN`) / Commit 대기(`PENDING`) → **HTTP `202 Accepted`** (`requestId`, `txId`, `status` 반환)
   - 증빙 디스크 변조 감지 → **HTTP `500`** (`EVIDENCE_CORRUPTED_ON_DISK`); 검증 API의 `VERIFIED` / `MISMATCH` / `MISSING`은 각각 별도 상태 코드 필드로 응답
 
@@ -358,6 +368,7 @@
 - **월드스테이트 히스토리 조회 및 병합:**
   - 인계 자산의 상태 전이 이력은 실제 저장 키인 **`ctx.stub.getHistoryForKey('handover:' + handoverId)`**로 조회합니다.
   - 별도 키로 저장되는 분쟁(`dispute:{handoverId}:{seq}`)과 정정(`correction:{handoverId}:{seq}`)은 각각 `GetDisputesByHandover`, `GetCorrectionsByHandover` 리치 쿼리로 조회해 UI 타임라인에서 `refHandoverId` 기준으로 병합 표시합니다.
+  - **미존재 인계 조회:** `GetHandover`뿐 아니라 `GetHistory`·`GetDisputesByHandover`·`GetCorrectionsByHandover`도 먼저 `handover:{handoverId}` 존재를 확인하고, 없으면 빈 배열이 아니라 `404 NOT_FOUND`로 거부합니다. 인계는 있으나 분쟁·정정이 없으면 빈 배열을 반환합니다. 컨테이너 번호·상태별 목록 검색의 결과 없음은 오류가 아니며 빈 배열입니다. 단건 분쟁 조회를 추가하면 존재하지 않는 `disputeId`에도 같은 규칙을 적용합니다.
 - **동시성 및 결정론적 주의사항:**
   - Fabric은 CouchDB 리치 쿼리에서 반환된 키는 ReadSet에 넣지만 신규 삽입(phantom)을 감지하지 못하므로, **리치 쿼리 결과 건수로 `seq`를 계산하거나 진행 중 인계/정정 존재 여부를 검사하는 것을 금지**합니다. `activeHandover:{containerNo}`, `disputeSeq`, `correctionSeq`, `activeCorrectionId`, `supersededByHandoverId`는 모두 직접 `getState`/`putState`로 읽고 갱신하여 MVCC로 원자적 충돌을 감지합니다.
   - 체인코드 내 `new Date()`, `Math.random()`, 외부 HTTP 호출 **전면 금지**.
@@ -408,7 +419,7 @@
 | # | 검증 시나리오 | 구현·재현 방식 | 기대 결과 | 자동화 증명 산출물 |
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **단일 기관 승인 시 인계 완료 불가 + Peer 보증 분리** | (a) 터미널만 업무 승인 후 상태 확인 (b) 단일 Peer만으로 `RegisterHandover` 강제 제출 (`peer chaincode invoke --peerAddresses peer0.terminal:7051` 또는 Gateway `endorsingOrganizations: ['TerminalOrgMSP']`) | (a) `PARTIALLY_APPROVED` 유지 (b) Orderer 제출 후 커밋 검증 단계 **`ENDORSEMENT_POLICY_FAILURE`(Validation Code 10)**로 커밋 거부 (`HTTP 422`) | Jest 통합 테스트 + 단일 Peer `--peerAddresses` / Gateway `ENDORSEMENT_POLICY_FAILURE` 로그 캡처 |
-| **2** | **인증·권한·중복 배차·파손/봉인 정합성·동결·교착·기존 파손 허용·일방 취소 차단 및 이상 직행 분기** | 미인증(`401`), `auditor` 쓰기, 동일 `containerNo` 중복 등록(`409 CONTAINER_ALREADY_ACTIVE`), 미배정 기사(`carrier_drv_02`) 확인/승인/분쟁/정정 및 `carrier_drv_01`의 `requestId` 재사용 시 우회 차단(`403`), 모순 파손 입력(`T=F, C=T, add=F` → `400 INVALID_CHECK_INPUT`), 봉인 훼손(`sealIntact=false`)·`sealMatched` 위조 차단(`409 CHECK_ABNORMAL_USE_DISPUTE`), 기존 신고 파손(`T=T, C=T, add=F`) 정상 전이, `carrierCheck` 전 첫 승인, 불일치 `expectedPayloadHash`, 기승인 중복 승인, 일방 취소 차단, 이상 시 `observedCheck` 포함 `REGISTERED`→`DISPUTED` 직행(`dispute:*` 저장), `DISPUTED` 중복 제기·미명시 전이(`409 INVALID_STATE_TRANSITION`) | `400` / `401` / `403` / `409` 각각 `PORTTRUST_ERR:` 파싱으로 정확 매핑(`503` 오분류 없음), 기존 파손 정상 인계 성공 및 이상 직행 시 `dispute:*`(`observedCheck` 포함) 생성 + `DISPUTED` 전이 | 16+ 인증/권한/중복배차/정합성/상태 조합 API 통합 테스트 통과 로그 |
+| **2** | **인증·권한·중복 배차·파손/봉인 정합성·동결·교착·기존 파손 허용·일방 취소 차단 및 이상 직행 분기** | 미인증(`401`), `auditor` 쓰기, 동일 `containerNo` 중복 등록(`409 CONTAINER_ALREADY_ACTIVE`), 미배정 기사(`carrier_drv_02`) 확인/승인/분쟁/정정 및 `carrier_drv_01`의 `requestId` 재사용 시 우회 차단(`403`), 모순 파손 입력(`T=F, C=T, add=F` → `400 INVALID_CHECK_INPUT`), 봉인 훼손(`sealIntact=false`)·`sealMatched` 위조 차단(`409 CHECK_ABNORMAL_USE_DISPUTE`), 기존 신고 파손(`T=T, C=T, add=F`) 정상 전이, `carrierCheck` 전 첫 승인, 불일치 `expectedPayloadHash`, 기승인 중복 승인, 일방 취소 차단, 이상 시 `observedCheck` 포함 `REGISTERED`→`DISPUTED` 직행(`dispute:*` 저장), `DISPUTED` 중복 제기·미명시 전이(`409 INVALID_STATE_TRANSITION`), 존재하지 않는 `handoverId`/`correctionId` 쓰기·조회(`404 NOT_FOUND`), 비정형 체인코드 예외(`500 CHAINCODE_ERROR`) | `400` / `401` / `403` / `404` / `409` / `500` 각각 `PORTTRUST_ERR:` 파싱으로 정확 매핑(`503` 오분류 없음), 기존 파손 정상 인계 성공 및 이상 직행 시 `dispute:*`(`observedCheck` 포함) 생성 + `DISPUTED` 전이 | 16+ 인증/권한/중복배차/정합성/상태 조합 API 통합 테스트 통과 로그 |
 | **3** | **결정론적 MVCC 충돌 재현** | 단순 `Promise.all` 대신 **`newProposal()` → `endorse()`를 양쪽 거래 모두 완료한 뒤 배리어(barrier) 대기 후 거의 동시에 `submit()`** 실행 (동일 `handoverId` 승인 경합 및 동일 `containerNo` 동시 등록 각각 검증). **늦은 커밋:** 등록 거래 A를 보증만 받고 보류 → 같은 컨테이너의 거래 B를 등록·취소까지 완료 → A를 `submit()` | 두 거래가 동일 월드스테이트 버전을 읽고 보증 완료된 상태에서 제출되어 **1건 `COMMITTED`(200), 1건 `MVCC_READ_WRITE_CONFLICT`(Code 11, 409)** 결정론적 재현. 늦은 커밋 A도 Code 11로 거부 | `tests/e2e/mvcc-barrier.test.ts` 실행 결과 JSON + 원장 히스토리 1회 전이 확인 |
 | **4** | **증빙 무결성 3상태 검증 및 변조 파일 덮어쓰기 차단** | (a) 원본 검증 (b) 1바이트 추가 후 재검증 (c) 변조 상태 파일에 동일 원본 재업로드 시도 (d) 파일 삭제/이동 후 재검증 (e) 정상 동일 파일 재업로드 시 Write-Once 확인 | (a) `VERIFIED` (b) `MISMATCH` (c) 덮어쓰기 차단 + **`EVIDENCE_CORRUPTED_ON_DISK`** 경보 (d) `MISSING` (e) 기존 파일 유지 | 증빙 무결성 자동화 테스트 로그 |
 | **5** | **Peer 중단 오표시 방지·타임아웃 분리·재시작/운영 리콘실러·동기화** | (a) `docker stop peer0.carrier` 후 신규 등록/승인 요청 (b) `submit()` 타임아웃(`UNKNOWN`) 및 `getStatus()` 타임아웃(`PENDING`) 모의 + 동일/상이 fingerprint 및 타 사용자 동일 `requestId` 재요청 (c) 자사 Peer 중단 중 만료 타이머 정지(`PAUSED_PEER_UNAVAILABLE`) vs 정상 미출현 누적 후 `UNKNOWN_EXPIRED`(실제 `qscc` 미출현 문구로 판정) 및 소유자 수동 재확인(`POST .../reconcile`)으로 늦은 커밋 보정 + 컨테이너 재시작(`INIT`→`FAILED_INTERRUPTED`) (d) `docker start peer0.carrier` 후 복구 | (a) 보증 단계 확정 실패 **`503`** (`FAILED_ENDORSEMENT`, 완료 오표시 금지) + 관제 `peer0.carrier: DOWN`, 원장 `UNAVAILABLE` (b) `202` 반환, 동일 사용자 동일 fingerprint 재제출 차단·상이 fingerprint `409 IDEMPOTENCY_KEY_CONFLICT`·타 사용자는 별도 멱등 공간 평가 (c) Peer 장애 중 조기 만료 없음, 자동 재제출 없이 복구·만료·보정 확인 (d) `SYNCING` → `MATCHED` | 장애 주입·리콘실러 복구 스크립트 로그 + 블록 높이 시계열 |
@@ -434,11 +445,11 @@
 
 | 컴포넌트 | 고정 버전 (와일드카드·`:latest` 금지) | Stage 0 검증 및 고정 근거 |
 | :--- | :--- | :--- |
-| **Hyperledger Fabric 바이너리 & Docker 이미지** | **`2.5.17`** (`fabric-peer:2.5.17`, `fabric-orderer:2.5.17`) | `install-fabric.sh -f 2.5.17 -c 1.5.22`; Docker Engine 29+ 수정 포함(`v2.5.15+`), Ubuntu 24.04 기반. Gate 0b에서 `network.sh` L76의 `fabric-peer:latest` 참조도 `2.5.17`로 치환 |
-| **Hyperledger Fabric CA 이미지/바이너리** | **`1.5.22`** (`fabric-ca:1.5.22`) | `install-fabric.sh` 기본값이 `1.5.15`이므로 `-c 1.5.22` 명시 필수. `1.5.23+`는 DB 스키마 레벨 2 업그레이드(롤백 불가)·ML-DSA 변경으로 본 프로젝트 불필요. Gate 0b에서 `network.sh` L122의 `fabric-ca:latest` 참조도 `1.5.22`로 치환 |
-| **`fabric-samples`** | **커밋 SHA `5789681b4f4d24e58fa40f19a69f5496892374b6`** | `fabric-samples` 최신 태그가 `v2.4.9`뿐이므로 커밋 SHA 고정 필수; 커스텀 Compose·스크립트에서 `:latest` 전면 제거 |
+| **Hyperledger Fabric 바이너리 & Docker 이미지** | **`2.5.17`** (`fabric-peer:2.5.17`, `fabric-orderer:2.5.17`) | `scripts/install-pinned.sh`로 설치; Docker Engine 29+ 수정 포함(`v2.5.15+`), Ubuntu 24.04 기반. 커스텀 네트워크는 `network/compose.yaml`이 `scripts/versions.env`의 값만 사용 |
+| **Hyperledger Fabric CA 이미지/바이너리** | **`1.5.22`** (`fabric-ca:1.5.22`) | 샘플 설치 스크립트의 기본값은 `1.5.15`이므로 `scripts/install-pinned.sh`로 설치. `1.5.23+`는 DB 스키마 레벨 2 업그레이드(롤백 불가)·ML-DSA 변경으로 본 프로젝트 불필요. |
+| **`fabric-samples`** | **커밋 SHA `5789681b4f4d24e58fa40f19a69f5496892374b6`** | `fabric-samples` 최신 태그가 `v2.4.9`뿐이므로 커밋 SHA 고정 필수. Gate 0a와 Fabric 바이너리·기본 설정에만 사용하고, 커스텀 네트워크는 `network/`의 자체 정의를 사용 |
 | **CouchDB Docker 이미지** | **`couchdb:3.4.2`** | Fabric `2.5.17` 릴리스 노트 공식 테스트 버전 및 `compose-couch.yaml` 기준 |
-| **`fabric-contract-api` / `fabric-shim` / `fabric-nodeenv`** | **`2.5.8`** (`fabric-nodeenv:2.5.8`, `node:22-alpine`) | `sampleconfig/core.yaml` L595 기본값이 `fabric-nodeenv:$(TWO_DIGIT_VERSION)`(`:2.5`)이므로, **커스텀 `core.yaml` 또는 Peer 환경변수 `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8`로 명시 고정 필수**. 샘플 체인코드의 `npm-shrinkwrap.json`은 `fabric-shim` `2.5.6`을 고정하므로 체인코드 의존성도 `--save-exact`로 `2.5.8`을 지정해야 함(Stage 0a 실측) |
+| **`fabric-contract-api` / `fabric-shim` / `fabric-nodeenv`** | **`2.5.8`** (`fabric-nodeenv:2.5.8`, `node:22-alpine`) | `sampleconfig/core.yaml` L595 기본값이 `fabric-nodeenv:$(TWO_DIGIT_VERSION)`(`:2.5`)이므로, **Peer 환경변수 `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8`로 명시 고정 필수**(`network/compose.yaml`). 샘플 체인코드의 `npm-shrinkwrap.json`은 `fabric-shim` `2.5.6`을 고정하므로 체인코드 의존성도 `--save-exact`로 `2.5.8`을 지정해야 함(Stage 0a 실측) |
 | **`@hyperledger/fabric-gateway`** | **`1.13.0`** (`--save-exact`) | `package-lock.json` 커밋 |
 | **Node.js 런타임 & API 베이스 이미지** | **`node:22.24.0-alpine`** *(Stage 0a 실측 확정, 2026-12-28)* | `@hyperledger/fabric-gateway` `1.13.0`의 `engines.node: ">=22.12.0"` 충족; 이 이미지 안에서 Gateway 거래 커밋 확인. 체인코드 런타임은 별도로 `fabric-nodeenv:2.5.8`에 내장된 Node `22.12.0`을 사용 |
 | **`@hyperledger/fabric-protos`** | **`0.3.8`** *(Stage 0a 실측 확정, `--save-exact`)* | `qscc` 응답 디코딩용. `fabric-gateway` `1.13.0`의 `^0.3.0` 범위 충족, `COMMIT_HASH`(인덱스 4)·`ProcessedTransaction` 디코딩 확인. `@grpc/grpc-js`는 `1.14.7`로 고정 |
@@ -446,7 +457,7 @@
 
 > **Stage 0 최우선 관문 (Gate 0a → Gate 0b 2단계 분할):**  
 > - **Gate 0a (환경·호환성 검증):** 표준 `fabric-samples/test-network` (`5789681`, `Org1MSP`/`Org2MSP`) + 고정 이미지(`2.5.17`/`1.5.22`/`3.4.2`/`fabric-nodeenv:2.5.8`)로 네트워크 기동 후 **최소 체인코드 쓰기 거래 1건 보증 → 커밋 → 양측 Peer 조회 성공** 확인. 이 시점에 Node.js·`@hyperledger/fabric-protos` 정확한 패치 버전을 실측·잠금합니다.  
-> - **Gate 0b (커스텀 네트워크 전환):** `TerminalOrgMSP`/`CarrierOrgMSP`/`porttrust-channel` 커스텀 네트워크(조직명 치환 + `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8` + `network.sh` L76/L122 및 Compose `:latest` 전면 제거 + Fabric CA `:ecert` 속성 계정 등록 + CouchDB 3.4.2) 전환 후 동일 관문 및 `qscc` `COMMIT_HASH` 조회 성공 확인. 존재하지 않는 `txId`로 `qscc.GetTransactionByID`를 호출해 미출현 오류 문구도 실측·기록합니다.
+> - **Gate 0b (커스텀 네트워크 전환):** `TerminalOrgMSP`/`CarrierOrgMSP`/`porttrust-channel` 커스텀 네트워크(`network/compose.yaml`·`network/configtx/configtx.yaml` 직접 정의 + `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8` + 부동 태그 0건 + Fabric CA `:ecert` 속성 계정 등록 + CouchDB 3.4.2) 전환 후 동일 관문 및 `qscc` `COMMIT_HASH` 조회 성공 확인. 존재하지 않는 `txId`로 `qscc.GetTransactionByID`를 호출해 미출현 오류 문구도 실측·기록합니다.
 
 ### 5.3 보안·비식별화 및 `.gitignore` 규칙
 ```gitignore
@@ -487,7 +498,7 @@ coverage/
 | 단계 | 작업 내용 | 예상 소요 | 핵심 산출물 |
 | :---: | :--- | :---: | :--- |
 | **Stage 0a** | WSL2·Docker 메모리, 고정 버전(`2.5.17`/`1.5.22`/`3.4.2`/`1.13.0`/`2.5.8`)·`fabric-samples` SHA `5789681` 실측, Node/`fabric-protos` 정확한 패치 잠금, 표준 `test-network` 첫 거래 1건 관문 통과 | 2–3시간 | `scripts/install-pinned.sh`, Gate 0a 성공 로그 |
-| **Stage 0b** | `TerminalOrgMSP`/`CarrierOrgMSP`/`porttrust-channel` 커스텀 네트워크(`CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8`, `network.sh`/Compose `:latest` 전면 제거), CA `:ecert` 계정 등록, 첫 거래 + `qscc` `COMMIT_HASH` 관문 재통과 | 3–4시간 | `network/`, `scripts/network-up.sh`, `deploy-cc.sh`, Gate 0b 성공 로그 |
+| **Stage 0b** | `TerminalOrgMSP`/`CarrierOrgMSP`/`porttrust-channel` 커스텀 네트워크(`network/` 직접 정의, `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8`, 부동 태그 0건), CA `:ecert` 계정 등록, 첫 거래 + `qscc` `COMMIT_HASH` 관문 재통과 | 3–4시간 | `network/`, `scripts/network-up.sh`, `scripts/deploy-cc.sh`, `scripts/gate-0b.sh`, Gate 0b 성공 로그 |
 | **Stage 1** | `shared/`(`payloadHash` 정규화·`schemaVersion`/`handoverId`·ISO 6346·골든 벡터), 체인코드(TS) `activeHandover:{containerNo}`·파손/봉인 정합성(`sealIntact`)·`dispute:*`(`observedCheck`)·2갈래 정정 합의/`WithdrawCorrection`·`PORTTRUST_ERR:` 포맷·분리 CouchDB 인덱스 5종, 단위테스트 | 7–9시간 | `shared/`, `chaincode/`, Jest 단위테스트 30+ 케이스 |
 | **Stage 2** | 조직별 분리 API(`api-terminal`, `api-carrier`, `api-monitor`), 경량 로컬 로그인·서버 고정 매핑, 사용자별 SQLite 추적기(`PRIMARY KEY (ownerEnrollmentId, requestId)`·상시/재시작 리콘실러·Peer 장애 만료 정지·`PORTTRUST_ERR:` 파서), 조직별 쓰기 격리 증빙 저장(`EVIDENCE_CORRUPTED_ON_DISK`), 독립 Gateway 2기 `qscc` + `COMMIT_HASH` 비교 | 8–10시간 | `backend/`, Docker Compose 3-API 분리 구성, OpenAPI 명세 |
 | **Stage 3** | 3개 웹 화면 + 로컬 로그인/데모 계정 전환기 + 정정 철회·오버레이 표시 + 이중 계층 배지 + 2축 관제(`UP/DOWN` · `MATCHED/SYNCING/SYNC_STALLED/DIVERGED/UNAVAILABLE`) + 증빙 3상태 UI + 요청 집계 패널 | 8–10시간 | `frontend/` React(TS) 앱 |
@@ -545,3 +556,12 @@ coverage/
 - Gate 0b 통과(`scripts/gate-0b.sh`, 증적 `docs/evidence/gate-0b.log`). `test-network`를 치환하지 않고 같은 구성의 Compose·`configtx.yaml`을 `network/`에 직접 두어 `network.sh`의 `:latest` 경로를 쓰지 않습니다.
 - 채널 기본 보증 정책도 `AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')`로 두고, 체인코드 정의 변경은 두 조직 모두의 승인을 요구합니다.
 - 미출현 `txId` 문구가 양측 Peer에서 `no such transaction ID [<txId>] in index`로 같음을 확인했습니다.
+
+### 8.6 Stage 1 착수 전 합의 반영 (v2.4 유지, 2026-12-28)
+| 항목 | 반영 내용 |
+| :--- | :--- |
+| `N0-1` | `404 NOT_FOUND` 추가. 존재하지 않는 `handoverId`/`correctionId`의 쓰기·조회와 `supersedesHandoverId`에 적용(2.2 A, 3.6, 3.7, 시나리오 2) |
+| `V24-S1` | `PORTTRUST_ERR:` 접두 경계와 허용 코드(`400`/`403`/`404`/`409`) 제한, 허용 외·비정형 체인코드 예외는 `503`이 아닌 `500 CHAINCODE_ERROR`. `qscc` 오류는 적용 제외, 체인코드 검사 순서 명시(3.6) |
+| `S0B-S2` | `network.sh` 치환 전제의 표현을 `network/` 직접 정의에 맞게 정리(3.2, 5.2, 6.1) |
+
+- **Stage 2 이월:** Orderer의 동기 거부(`SERVICE_UNAVAILABLE`, 예: `no Raft leader`)는 미접수가 확정된 오류이고, 타임아웃·연결 유실은 `UNKNOWN`입니다. 두 경우를 구분해 처리하며 `UNKNOWN` 자동 재제출 금지 원칙은 유지합니다.
