@@ -85,3 +85,32 @@ remove_new_leftovers() { # 이전 목록
     docker rmi "$image" >/dev/null 2>&1 || true
   done
 }
+
+# 관문 스크립트 공통 시작 절차. 기존 네트워크를 지우지 않도록 먼저 확인하고, 끝나면 정리한다.
+begin_gate() { # 관문 스크립트의 인자
+  KEEP=no; [ "${1:-}" = "--keep" ] && KEEP=yes
+  precheck
+  [ ! -e "$NET/channel-artifacts/.ready" ] || die "이미 만든 네트워크가 있습니다. 지워도 되면 scripts/network-down.sh 를 먼저 실행하세요."
+  use_npm_cafile
+  ensure_env
+  trap end_gate EXIT
+}
+end_gate() {
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    echo "[실패] 종료 코드 $rc" >&2
+    if docker inspect peer0.terminal >/dev/null 2>&1; then
+      echo "peer0.terminal 로그 마지막 부분:" >&2
+      docker logs --tail 15 peer0.terminal 2>&1 | sed 's/^/  /' >&2 || true
+    fi
+  fi
+  [ "$KEEP" = yes ] || "$ROOT/scripts/network-down.sh" || true
+}
+
+# API 베이스 이미지 안에서 Gateway 점검 스크립트를 실행한다.
+run_check() { # scripts 아래 경로
+  (cd "$ROOT/scripts/gate-0b" && npm ci --omit=optional --no-audit --no-fund >/dev/null)
+  echo "== Gateway 검증 ($API_NODE_IMAGE)"
+  docker run --rm --network porttrust_net -e CHANNEL="$CHANNEL" -e CRYPTO_DIR=/crypto \
+    -v "$ORGS:/crypto:ro" -v "$ROOT/scripts:/app:ro" -w /app "$API_NODE_IMAGE" node "$1"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "porttrust-chaincode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PortTrust 화물 인수·인계 체인코드",
+  "main": "dist/index.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && jest",
+    "build": "npm run typecheck && esbuild src/index.ts --bundle --platform=node --target=node22 --external:fabric-contract-api --external:fabric-shim --outfile=dist/index.js",
+    "start": "fabric-chaincode-node start"
+  },
+  "dependencies": {
+    "fabric-contract-api": "2.5.8",
+    "fabric-shim": "2.5.8"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.16",
+    "typescript": "5.9.3"
+  },
+  "jest": { "preset": "ts-jest", "testEnvironment": "node", "testMatch": ["<rootDir>/test/**/*.test.ts"] }
+}

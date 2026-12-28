@@ -1,0 +1,79 @@
+// Fabric 원장 흉내. 실제와 같이 같은 거래 안의 쓰기는 읽히지 않고, 실패한 거래의 쓰기는 버린다.
+// 인자 개수도 실제 런타임처럼 정확히 맞아야 한다.
+import type { Context } from 'fabric-contract-api';
+import { HandoverContract } from '../src/contract';
+
+export interface User { msp: string; id: string; role: string | null }
+export const terminal: User = { msp: 'TerminalOrgMSP', id: 'term_op_01', role: 'terminal_operator' };
+export const driver: User = { msp: 'CarrierOrgMSP', id: 'carrier_drv_01', role: 'carrier_driver' };
+export const otherDriver: User = { msp: 'CarrierOrgMSP', id: 'carrier_drv_02', role: 'carrier_driver' };
+export const terminalAuditor: User = { msp: 'TerminalOrgMSP', id: 'auditor_01', role: 'auditor' };
+export const carrierAuditor: User = { msp: 'CarrierOrgMSP', id: 'auditor_01', role: 'auditor' };
+
+type Doc = Record<string, unknown>;
+type Fn = Exclude<keyof HandoverContract, keyof import('fabric-contract-api').Contract>;
+
+const iterate = (items: unknown[]) => {
+  let i = 0;
+  return {
+    next: async () => (i < items.length ? { done: false, value: items[i++] } : { done: true, value: undefined }),
+    close: async () => undefined,
+  };
+};
+
+export class FakeLedger {
+  readonly state = new Map<string, string>();
+  readonly history: { key: string; txId: string; value: string }[] = [];
+  readonly queries: { sort: Doc[]; use_index: string[]; selector: Doc }[] = [];
+  private readonly contract = new HandoverContract();
+  private txCount = 0;
+
+  async invoke(user: User, fn: Fn, ...args: string[]): Promise<any> {
+    const writes = new Map<string, string>();
+    const n = ++this.txCount;
+    const stub = {
+      getTxID: () => `tx-${n}`,
+      getDateTimestamp: () => new Date(Date.UTC(2026, 11, 28, 1, 0, n)),
+      getState: async (key: string) => Buffer.from(this.state.get(key) ?? ''),
+      putState: async (key: string, value: Uint8Array) => { writes.set(key, Buffer.from(value).toString()); },
+      deleteState: async () => { throw new Error('deleteState는 금지되어 있습니다.'); },
+      getHistoryForKey: async (key: string) =>
+        iterate(this.history.filter((h) => h.key === key).reverse().map((h) => ({ txId: h.txId, value: Buffer.from(h.value) }))),
+      getQueryResult: async (query: string) => iterate(this.find(query)),
+      getQueryResultWithPagination: async (query: string, size: number, bookmark: string) => {
+        const start = Number(bookmark || 0);
+        const page = this.find(query).slice(start, start + size);
+        return { iterator: iterate(page), metadata: { fetchedRecordsCount: page.length, bookmark: String(start + page.length) } };
+      },
+    };
+    const attrs: Record<string, string | null> = { role: user.role, 'hf.EnrollmentID': user.id };
+    const clientIdentity = {
+      getMSPID: () => user.msp,
+      getAttributeValue: (name: string) => attrs[name] ?? null,
+      getID: () => `x509::/CN=${user.id}::/CN=ca`,
+    };
+    const method = this.contract[fn] as (ctx: Context, ...a: string[]) => Promise<string>;
+    if (args.length !== method.length - 1) throw new Error(`Expected ${method.length - 1} parameters, but ${args.length} have been supplied`);
+    const result = await method.call(this.contract, { stub, clientIdentity } as unknown as Context, ...args);
+    for (const [key, value] of writes) {
+      this.state.set(key, value);
+      this.history.push({ key, txId: `tx-${n}`, value });
+    }
+    return JSON.parse(result);
+  }
+
+  get(key: string): any {
+    const value = this.state.get(key);
+    return value === undefined ? undefined : JSON.parse(value);
+  }
+
+  private find(query: string): { value: Buffer }[] {
+    const q = JSON.parse(query);
+    this.queries.push(q);
+    const docs = [...this.state.values()].map((v) => JSON.parse(v) as Doc)
+      .filter((d) => Object.entries(q.selector).every(([k, want]) => (typeof want === 'object' ? d[k] != null : d[k] === want)));
+    const [field, order] = Object.entries(q.sort.at(-1) as Record<string, string>)[0];
+    docs.sort((a, b) => ((a[field] as string) < (b[field] as string) ? -1 : 1) * (order === 'desc' ? -1 : 1));
+    return docs.map((d) => ({ value: Buffer.from(JSON.stringify(d)) }));
+  }
+}

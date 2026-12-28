@@ -1,0 +1,26 @@
+Test Suites: 1 passed, 1 total
+Tests:       23 passed, 23 total
+Snapshots:   0 total
+Time:        1.039 s
+Ran all test suites.
+Test Suites: 1 passed, 1 total
+Tests:       78 passed, 78 total
+Snapshots:   0 total
+Time:        1.215 s, estimated 2 s
+Ran all test suites.
+
+  dist/index.js  41.7kb
+
+⚡ Done in 7ms
+[확인] 체인코드 빌드 완료: chaincode/dist/index.js
+[확인] Fabric CA 3기 기동, 계정 발급 완료
+[확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
+[확인] 체인코드 porttrust 1.0 배포(순번 1), 보증 정책 AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')
+== Gateway 검증 (node:22.24.0-alpine)
+[확인] 정상 인계 완료, 동시 승인은 1건만 커밋(나머지 MVCC 11)
+[확인] 늦은 등록 거래는 MVCC 11로 무효
+[확인] 이의 제기 → 합의 취소 → 재등록 완료
+[확인] 이력·분쟁·정정·컨테이너·목록(쪽 나눔) 조회 양측 일치
+[확인] auditor 쓰기 403, 미존재 조회 404, 노출 함수 16개(쓰기 10, 읽기 6)
+[통과] Gate 1
+[확인] 네트워크와 원장을 삭제했습니다.

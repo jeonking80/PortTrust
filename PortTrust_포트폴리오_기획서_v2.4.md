@@ -346,12 +346,12 @@
     3. 둘 다 아니고 Peer 연결 불가·보증 수집 실패에 해당하는 경우에만 `503 FAILED_ENDORSEMENT`로 매핑합니다.
   - **적용 범위:** 업무 체인코드의 보증(`endorse`)과 조회(`evaluate`) 오류에 똑같이 적용합니다. 보증 거부는 gRPC `ABORTED`(10), 조회 오류는 `UNKNOWN`(2)로 오므로 gRPC 코드로 구분하지 않습니다. `qscc` 오류에도 `chaincode response 500, `이 붙으므로 이 매핑을 쓰지 않고 위의 **미출현 판별 규칙**만 적용합니다.
   - **체인코드 검사 순서:** 여러 오류가 겹칠 때 결과가 달라지지 않도록 모든 쓰기 함수는 ① MSP·역할(`403`) → ② 입력 형식(`400`) → ③ 대상 존재(`404`) → ④ 배정 기사·자기 승인(`403`) → ⑤ 상태·도메인 규칙(`400`/`409`) 순서로 검사합니다.
-  - 입력 검증 오류 (`INVALID_CHECK_INPUT`, `NO_ABNORMALITY_FOR_DIRECT_DISPUTE`, ISO 6346/형식 오류) → **HTTP `400 Bad Request`**
+  - 입력 검증 오류 (`INVALID_CHECK_INPUT`, `NO_ABNORMALITY_FOR_DIRECT_DISPUTE`, ISO 6346/형식 오류 `INVALID_INPUT`) → **HTTP `400 Bad Request`**
   - 미인증 요청 → **HTTP `401 Unauthorized`**
   - 체인코드 권한 거부 (`WRONG_MSP`, `UNAUTHORIZED_ROLE`, `UNASSIGNED_DRIVER`, `SELF_APPROVAL_FORBIDDEN`) → **HTTP `403 Forbidden`**
   - 존재하지 않는 인계·정정 (`NOT_FOUND`) → **HTTP `404 Not Found`**
   - `MVCC_READ_WRITE_CONFLICT` (Code `11`) → **HTTP `409 Conflict`** (`status: "INVALID_MVCC"`)
-  - 도메인·동결·잠금·멱등 충돌 (`CONTAINER_ALREADY_ACTIVE`, `PAYLOAD_FROZEN`, `CARRIER_CHECK_REQUIRED`, `PAYLOAD_HASH_MISMATCH`, `CANCEL_NOT_ALLOWED_AFTER_CHECK`, `ALREADY_APPROVED_BY_ORG`, `ALREADY_DISPUTED`, `ACTIVE_CORRECTION_EXISTS`, `CHECK_ABNORMAL_USE_DISPUTE`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_CONFLICT`) → **HTTP `409 Conflict`**
+  - 도메인·동결·잠금·멱등 충돌 (`HANDOVER_ALREADY_EXISTS`, `SUPERSEDE_NOT_ALLOWED`, `EVIDENCE_ID_CONFLICT`, `CONTAINER_ALREADY_ACTIVE`, `PAYLOAD_FROZEN`, `CARRIER_CHECK_REQUIRED`, `PAYLOAD_HASH_MISMATCH`, `CANCEL_NOT_ALLOWED_AFTER_CHECK`, `ALREADY_APPROVED_BY_ORG`, `ALREADY_DISPUTED`, `ACTIVE_CORRECTION_EXISTS`, `CHECK_ABNORMAL_USE_DISPUTE`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_CONFLICT`) → **HTTP `409 Conflict`**
   - 커밋 검증 단계 `ENDORSEMENT_POLICY_FAILURE` (Code `10`) 및 기타 커밋 검증 실패 → **HTTP `422 Unprocessable Entity`** (`status: "INVALID_ENDORSEMENT_POLICY"` / `"INVALID_OTHER"`)
   - 보증 단계 Peer 연결 불가·보증 수집 실패 (`FAILED_ENDORSEMENT`, 원장 미커밋) → **HTTP `503 Service Unavailable`**
   - 체인코드의 예기치 못한 예외 (`CHAINCODE_ERROR`, 원장 미커밋) → **HTTP `500 Internal Server Error`** (보증 단계에서 발생하면 요청 상태는 `FAILED_ENDORSEMENT`로 저장)
@@ -565,3 +565,7 @@ coverage/
 | `S0B-S2` | `network.sh` 치환 전제의 표현을 `network/` 직접 정의에 맞게 정리(3.2, 5.2, 6.1) |
 
 - **Stage 2 이월:** Orderer의 동기 거부(`SERVICE_UNAVAILABLE`, 예: `no Raft leader`)는 미접수가 확정된 오류이고, 타임아웃·연결 유실은 `UNKNOWN`입니다. 두 경우를 구분해 처리하며 `UNKNOWN` 자동 재제출 금지 원칙은 유지합니다.
+
+### 8.7 Stage 1 구현 반영 (v2.4 유지, 2026-12-28)
+- 명세에 이름이 없던 오류 코드 4개를 확정했습니다: `INVALID_INPUT`(400), `HANDOVER_ALREADY_EXISTS`·`SUPERSEDE_NOT_ALLOWED`·`EVIDENCE_ID_CONFLICT`(409).
+- 체인코드 함수의 인자 형식과 구현 중 정한 규칙은 `docs/stage-1.md`에 정리했습니다.

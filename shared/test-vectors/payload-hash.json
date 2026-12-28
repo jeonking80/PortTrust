@@ -1,0 +1,140 @@
+{
+  "description": "payloadHash 골든 벡터. canonical과 payloadHash는 구현과 별개로 Python 표준 라이브러리로 계산했다.",
+  "schemaVersion": 1,
+  "vectors": [
+    {
+      "name": "현장 확인 전",
+      "handover": {
+        "handoverId": "HDV-20261228-0001",
+        "containerNo": "CSQU3054383",
+        "sealNo": "SL2026BUS001",
+        "assignedCarrierMsp": "CarrierOrgMSP",
+        "assignedDriverId": "carrier_drv_01",
+        "terminalCheck": {
+          "exteriorDamage": false,
+          "doorLockOk": true,
+          "sealIntact": true,
+          "floorClean": true,
+          "notes": "",
+          "reportedAt": null
+        },
+        "carrierCheck": null,
+        "evidences": [
+          {
+            "evidenceId": "EV-1",
+            "stage": "TERMINAL",
+            "fileName": "EV-1.jpg",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1,
+            "sha256Hash": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "contentAddressedKey": "terminal/ca/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "uploadedByMsp": "TerminalOrgMSP",
+            "txProposalTime": "2026-12-28T01:00:00.000Z"
+          }
+        ]
+      },
+      "canonical": "{\"assignedCarrierMsp\":\"CarrierOrgMSP\",\"assignedDriverId\":\"carrier_drv_01\",\"carrierCheck\":null,\"containerNo\":\"CSQU3054383\",\"evidences\":[{\"contentAddressedKey\":\"terminal/ca/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"evidenceId\":\"EV-1\",\"fileName\":\"EV-1.jpg\",\"mimeType\":\"image/jpeg\",\"sha256Hash\":\"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"sizeBytes\":1,\"stage\":\"TERMINAL\",\"uploadedByMsp\":\"TerminalOrgMSP\"}],\"handoverId\":\"HDV-20261228-0001\",\"schemaVersion\":1,\"sealNo\":\"SL2026BUS001\",\"terminalCheck\":{\"doorLockOk\":true,\"exteriorDamage\":false,\"floorClean\":true,\"notes\":\"\",\"reportedAt\":null,\"sealIntact\":true}}",
+      "payloadHash": "dc6917904ceff423265fb2a7e91e677dbd1192ab8cdad45df1990fba2a2e3ce1"
+    },
+    {
+      "name": "한글·따옴표·줄바꿈과 증빙 정렬",
+      "handover": {
+        "handoverId": "HDV-20261228-0001",
+        "containerNo": "CSQU3054383",
+        "sealNo": "SL2026BUS001",
+        "assignedCarrierMsp": "CarrierOrgMSP",
+        "assignedDriverId": "carrier_drv_01",
+        "terminalCheck": {
+          "exteriorDamage": true,
+          "doorLockOk": true,
+          "sealIntact": true,
+          "floorClean": true,
+          "notes": "좌측 \"하단\" 긁힘\n약 3cm 😀",
+          "reportedAt": "2026-12-28T09:59:00+09:00"
+        },
+        "carrierCheck": {
+          "observedSealNo": "SL2026BUS001",
+          "sealMatched": true,
+          "sealIntact": true,
+          "exteriorDamage": true,
+          "additionalDamage": false,
+          "doorLockOk": true,
+          "notes": "동일 파손 확인",
+          "checkedByDriverId": "carrier_drv_01",
+          "reportedAt": "2026-12-28T10:05:00+09:00"
+        },
+        "evidences": [
+          {
+            "evidenceId": "b-2",
+            "stage": "CARRIER",
+            "fileName": "현장 사진.jpg",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 7,
+            "sha256Hash": "5803587e6791c11992f31cb91a035dbbcd5659b5370e88c4e2f4d3dbba9fa3b7",
+            "contentAddressedKey": "carrier/58/5803587e6791c11992f31cb91a035dbbcd5659b5370e88c4e2f4d3dbba9fa3b7",
+            "uploadedByMsp": "CarrierOrgMSP",
+            "txProposalTime": "2026-12-28T01:00:00.000Z"
+          },
+          {
+            "evidenceId": "EV-10",
+            "stage": "TERMINAL",
+            "fileName": "EV-10.jpg",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1,
+            "sha256Hash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+            "contentAddressedKey": "terminal/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+            "uploadedByMsp": "TerminalOrgMSP",
+            "txProposalTime": "2026-12-28T01:00:00.000Z"
+          },
+          {
+            "evidenceId": "EV-1",
+            "stage": "TERMINAL",
+            "fileName": "EV-1.jpg",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1,
+            "sha256Hash": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+            "contentAddressedKey": "terminal/a1/a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+            "uploadedByMsp": "TerminalOrgMSP",
+            "txProposalTime": "2026-12-28T01:00:00.000Z"
+          }
+        ]
+      },
+      "canonical": "{\"assignedCarrierMsp\":\"CarrierOrgMSP\",\"assignedDriverId\":\"carrier_drv_01\",\"carrierCheck\":{\"additionalDamage\":false,\"checkedByDriverId\":\"carrier_drv_01\",\"doorLockOk\":true,\"exteriorDamage\":true,\"notes\":\"동일 파손 확인\",\"observedSealNo\":\"SL2026BUS001\",\"reportedAt\":\"2026-12-28T10:05:00+09:00\",\"sealIntact\":true,\"sealMatched\":true},\"containerNo\":\"CSQU3054383\",\"evidences\":[{\"contentAddressedKey\":\"terminal/a1/a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa\",\"evidenceId\":\"EV-1\",\"fileName\":\"EV-1.jpg\",\"mimeType\":\"image/jpeg\",\"sha256Hash\":\"a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa\",\"sizeBytes\":1,\"stage\":\"TERMINAL\",\"uploadedByMsp\":\"TerminalOrgMSP\"},{\"contentAddressedKey\":\"terminal/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\",\"evidenceId\":\"EV-10\",\"fileName\":\"EV-10.jpg\",\"mimeType\":\"image/jpeg\",\"sha256Hash\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\",\"sizeBytes\":1,\"stage\":\"TERMINAL\",\"uploadedByMsp\":\"TerminalOrgMSP\"},{\"contentAddressedKey\":\"carrier/58/5803587e6791c11992f31cb91a035dbbcd5659b5370e88c4e2f4d3dbba9fa3b7\",\"evidenceId\":\"b-2\",\"fileName\":\"현장 사진.jpg\",\"mimeType\":\"image/jpeg\",\"sha256Hash\":\"5803587e6791c11992f31cb91a035dbbcd5659b5370e88c4e2f4d3dbba9fa3b7\",\"sizeBytes\":7,\"stage\":\"CARRIER\",\"uploadedByMsp\":\"CarrierOrgMSP\"}],\"handoverId\":\"HDV-20261228-0001\",\"schemaVersion\":1,\"sealNo\":\"SL2026BUS001\",\"terminalCheck\":{\"doorLockOk\":true,\"exteriorDamage\":true,\"floorClean\":true,\"notes\":\"좌측 \\\"하단\\\" 긁힘\\n약 3cm 😀\",\"reportedAt\":\"2026-12-28T09:59:00+09:00\",\"sealIntact\":true}}",
+      "payloadHash": "d67eaa1f53371c1d901ecd87b8e80348087b89dbb083c9491298b406ba56171d"
+    },
+    {
+      "name": "handoverId만 다르면 해시도 다름",
+      "handover": {
+        "handoverId": "HDV-20261228-0002",
+        "containerNo": "CSQU3054383",
+        "sealNo": "SL2026BUS001",
+        "assignedCarrierMsp": "CarrierOrgMSP",
+        "assignedDriverId": "carrier_drv_01",
+        "terminalCheck": {
+          "exteriorDamage": false,
+          "doorLockOk": true,
+          "sealIntact": true,
+          "floorClean": true,
+          "notes": "",
+          "reportedAt": null
+        },
+        "carrierCheck": null,
+        "evidences": [
+          {
+            "evidenceId": "EV-1",
+            "stage": "TERMINAL",
+            "fileName": "EV-1.jpg",
+            "mimeType": "image/jpeg",
+            "sizeBytes": 1,
+            "sha256Hash": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "contentAddressedKey": "terminal/ca/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "uploadedByMsp": "TerminalOrgMSP",
+            "txProposalTime": "2026-12-28T01:00:00.000Z"
+          }
+        ]
+      },
+      "canonical": "{\"assignedCarrierMsp\":\"CarrierOrgMSP\",\"assignedDriverId\":\"carrier_drv_01\",\"carrierCheck\":null,\"containerNo\":\"CSQU3054383\",\"evidences\":[{\"contentAddressedKey\":\"terminal/ca/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"evidenceId\":\"EV-1\",\"fileName\":\"EV-1.jpg\",\"mimeType\":\"image/jpeg\",\"sha256Hash\":\"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"sizeBytes\":1,\"stage\":\"TERMINAL\",\"uploadedByMsp\":\"TerminalOrgMSP\"}],\"handoverId\":\"HDV-20261228-0002\",\"schemaVersion\":1,\"sealNo\":\"SL2026BUS001\",\"terminalCheck\":{\"doorLockOk\":true,\"exteriorDamage\":false,\"floorClean\":true,\"notes\":\"\",\"reportedAt\":null,\"sealIntact\":true}}",
+      "payloadHash": "8a7f5e14110d84278a84e89e603b9cdc3ff1d599e77bb714546602b9387a19ea"
+    }
+  ]
+}

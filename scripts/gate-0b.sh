@@ -4,26 +4,9 @@
 # 기존 PortTrust 네트워크가 있으면 원장을 지우지 않도록 중단한다.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-KEEP=no; [ "${1:-}" = "--keep" ] && KEEP=yes
-precheck
-[ ! -e "$NET/channel-artifacts/.ready" ] || die "이미 만든 네트워크가 있습니다. 지워도 되면 scripts/network-down.sh 를 먼저 실행하세요."
-use_npm_cafile
-
-cleanup() {
-  local rc=$?
-  if [ $rc -ne 0 ]; then
-    echo "[실패] 종료 코드 $rc" >&2
-    if docker inspect peer0.terminal >/dev/null 2>&1; then
-      echo "peer0.terminal 로그 마지막 부분:" >&2
-      docker logs --tail 15 peer0.terminal 2>&1 | sed 's/^/  /' >&2 || true
-    fi
-  fi
-  [ "$KEEP" = yes ] || "$ROOT/scripts/network-down.sh" || true
-}
-trap cleanup EXIT
+begin_gate "$@"
 
 # 1. 모든 이미지가 정확한 패치 버전으로 고정됐는지 확인
-ensure_env
 IMAGES="$(compose config --images; echo "$API_NODE_IMAGE"; compose config | sed -n 's/.*CORE_CHAINCODE_NODE_RUNTIME: //p')"
 FLOATING="$(grep -vE ':[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$' <<<"$IMAGES" || true)"
 [ -z "$FLOATING" ] || die "부동 태그가 있습니다: $FLOATING"
@@ -50,8 +33,5 @@ for org in terminal carrier; do
 done
 
 # 4. API 베이스 이미지 안에서 검증
-(cd "$ROOT/scripts/gate-0b" && npm ci --omit=optional --no-audit --no-fund >/dev/null)
-echo "== Gateway 검증 ($API_NODE_IMAGE)"
-docker run --rm --network porttrust_net -e CHANNEL="$CHANNEL" -e CRYPTO_DIR=/crypto \
-  -v "$ORGS:/crypto:ro" -v "$ROOT/scripts/gate-0b:/app:ro" -w /app "$API_NODE_IMAGE" node check.mjs
+run_check gate-0b/check.mjs
 echo "[통과] Gate 0b"
