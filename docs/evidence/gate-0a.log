@@ -1,0 +1,36 @@
+[확인] Node v22.24.0, Docker 29.10.2, 메모리 16087MB
+[확인] fabric-samples 5789681b4f4d24e58fa40f19a69f5496892374b6
+[확인] 바이너리 peer 2.5.17, fabric-ca-client 1.5.22
+[확인] 이미지 hyperledger/fabric-peer:2.5.17 sha256:f73e872bbc527bd894a228ec98864f34f54078ae82ac235255b84e772a199952
+[확인] 이미지 hyperledger/fabric-orderer:2.5.17 sha256:1d6785e13a50d9a37e75cea57086df741e4f5b7e28d55428ccdaff47ddabd11e
+[확인] 이미지 hyperledger/fabric-ca:1.5.22 sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72
+[확인] 이미지 couchdb:3.4.2 sha256:2817ad50b5c5cf7461f5963670466197426605a790a19a6208068c509a2d8a59
+[확인] 이미지 hyperledger/fabric-nodeenv:2.5.8 sha256:17e2d447ca0de5b4e3f6950a1c9b24ecfdeecdd90e111e11d771970d35159bf1
+[확인] 이미지 node:22.24.0-alpine sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+[확인] test-network 부동 태그 0건
+[확인] 네트워크 기동·채널 생성 (gate0a, Fabric CA + CouchDB)
+[확인] 체인코드 배포, 보증 정책 AND('Org1MSP.peer','Org2MSP.peer')
+== 실행 중인 컨테이너
+ca_orderer  hyperledger/fabric-ca:1.5.22
+ca_org1  hyperledger/fabric-ca:1.5.22
+ca_org2  hyperledger/fabric-ca:1.5.22
+couchdb0  couchdb:3.4.2
+couchdb1  couchdb:3.4.2
+dev-peer0.org1.example.com-basic_1.0  dev-peer0.org1.example.com-basic_1.0
+dev-peer0.org2.example.com-basic_1.0  dev-peer0.org2.example.com-basic_1.0
+orderer.example.com  hyperledger/fabric-orderer:2.5.17
+peer0.org1.example.com  hyperledger/fabric-peer:2.5.17
+peer0.org2.example.com  hyperledger/fabric-peer:2.5.17
+[확인] 체인코드 컨테이너 fabric-shim 2.5.8, Node v22.12.0
+== Gateway 검증 (node:22.24.0-alpine)
+Node v22.24.0, fabric-gateway 1.13.0, fabric-protos 0.3.8
+[확인] 커밋 VALID(0): tx b327941d6525f6234a2a89e127992c54dde43d7c20e752d63404b0e8c5f09845, 블록 6
+[확인] 양측 Peer 조회 일치: {"AppraisedValue":100,"Color":"blue","ID":"gate0a-1798440807797","Owner":"terminal","Size":5}
+[확인] 양측 COMMIT_HASH(인덱스 4) 일치: 0a20d283194b84088247007416e795ff556ab4dfdccb85a7c85b990e3c8192c309e0
+[확인] 양측 qscc.GetTransactionByID validationCode 0
+[확인] 단일 조직 보증 거래는 ENDORSEMENT_POLICY_FAILURE(10)로 거부
+[실측] 미출현 오류: code=2 ["2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index","chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index"]
+[확인] 미출현 판별 문구 일치
+[실측] 체인코드 거부: code=10 ["10 ABORTED: failed to endorse transaction, see attached details for more info","chaincode response 500, The asset gate0a-1798440807797 already exists"]
+[확인] 체인코드 오류 원문이 details에 전달됨
+[통과] Gate 0a

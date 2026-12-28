@@ -438,10 +438,10 @@
 | **Hyperledger Fabric CA 이미지/바이너리** | **`1.5.22`** (`fabric-ca:1.5.22`) | `install-fabric.sh` 기본값이 `1.5.15`이므로 `-c 1.5.22` 명시 필수. `1.5.23+`는 DB 스키마 레벨 2 업그레이드(롤백 불가)·ML-DSA 변경으로 본 프로젝트 불필요. Gate 0b에서 `network.sh` L122의 `fabric-ca:latest` 참조도 `1.5.22`로 치환 |
 | **`fabric-samples`** | **커밋 SHA `5789681b4f4d24e58fa40f19a69f5496892374b6`** | `fabric-samples` 최신 태그가 `v2.4.9`뿐이므로 커밋 SHA 고정 필수; 커스텀 Compose·스크립트에서 `:latest` 전면 제거 |
 | **CouchDB Docker 이미지** | **`couchdb:3.4.2`** | Fabric `2.5.17` 릴리스 노트 공식 테스트 버전 및 `compose-couch.yaml` 기준 |
-| **`fabric-contract-api` / `fabric-shim` / `fabric-nodeenv`** | **`2.5.8`** (`fabric-nodeenv:2.5.8`, `node:22-alpine`) | `sampleconfig/core.yaml` L595 기본값이 `fabric-nodeenv:$(TWO_DIGIT_VERSION)`(`:2.5`)이므로, **커스텀 `core.yaml` 또는 Peer 환경변수 `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8`로 명시 고정 필수** |
+| **`fabric-contract-api` / `fabric-shim` / `fabric-nodeenv`** | **`2.5.8`** (`fabric-nodeenv:2.5.8`, `node:22-alpine`) | `sampleconfig/core.yaml` L595 기본값이 `fabric-nodeenv:$(TWO_DIGIT_VERSION)`(`:2.5`)이므로, **커스텀 `core.yaml` 또는 Peer 환경변수 `CORE_CHAINCODE_NODE_RUNTIME=hyperledger/fabric-nodeenv:2.5.8`로 명시 고정 필수**. 샘플 체인코드의 `npm-shrinkwrap.json`은 `fabric-shim` `2.5.6`을 고정하므로 체인코드 의존성도 `--save-exact`로 `2.5.8`을 지정해야 함(Stage 0a 실측) |
 | **`@hyperledger/fabric-gateway`** | **`1.13.0`** (`--save-exact`) | `package-lock.json` 커밋 |
-| **Node.js 런타임 & API 베이스 이미지** | **`>=22.12.0`** *(정확한 `node:22.x-alpine` 태그는 Stage 0a 실측 시 잠금)* | `@hyperledger/fabric-gateway` `1.13.0`의 `engines.node: ">=22.12.0"` 충족; Stage 0a 완료 시 실측 버전을 `Dockerfile` 및 본 표에 확정 기입 |
-| **`@hyperledger/fabric-protos`** | **`0.3.x`** *(정확한 패치 버전은 Stage 0a 설치 실측 시 `--save-exact` 잠금)* | `qscc` 응답 디코딩용, `package-lock.json` 및 본 표에 확정 기입 |
+| **Node.js 런타임 & API 베이스 이미지** | **`node:22.24.0-alpine`** *(Stage 0a 실측 확정, 2026-12-28)* | `@hyperledger/fabric-gateway` `1.13.0`의 `engines.node: ">=22.12.0"` 충족; 이 이미지 안에서 Gateway 거래 커밋 확인. 체인코드 런타임은 별도로 `fabric-nodeenv:2.5.8`에 내장된 Node `22.12.0`을 사용 |
+| **`@hyperledger/fabric-protos`** | **`0.3.8`** *(Stage 0a 실측 확정, `--save-exact`)* | `qscc` 응답 디코딩용. `fabric-gateway` `1.13.0`의 `^0.3.0` 범위 충족, `COMMIT_HASH`(인덱스 4)·`ProcessedTransaction` 디코딩 확인. `@grpc/grpc-js`는 `1.14.7`로 고정 |
 | **SQLite 드라이버 (`better-sqlite3` 등)** | *(정확한 패치 버전은 Stage 2 설치 실측 시 `--save-exact` 잠금)* | `BEGIN IMMEDIATE` 지원, `package-lock.json` 및 본 표에 확정 기입 |
 
 > **Stage 0 최우선 관문 (Gate 0a → Gate 0b 2단계 분할):**  
@@ -536,3 +536,7 @@ coverage/
 | :--- | :--- | :--- |
 | **중간 (1건)** | `W2` | `qscc` 미출현 판별 문구를 실제 원문(`no such transaction ID [<txId>] in index`)으로 정정, 그 외 오류는 만료 타이머 정지, Gate 0b 실측 항목 추가 |
 | **낮음 (3건)** | `W1`, `W3`, `W4` | `activeHandover` 해제를 `deleteState`에서 `{ handoverId: null }` 기록으로 변경하고 늦은 커밋 시나리오 추가(`W1`), `PORTTRUST_ERR:`를 메시지 문자열 안에서 검색하도록 명시(`W3`), 수동 재확인을 조직 포털의 소유자 전용 `POST /api/requests/:requestId/reconcile`로 옮기고 관제는 조회 전용 버튼으로 한정(`W4`) |
+
+### 8.4 Stage 0a 실측 반영 (v2.4 유지, 2026-12-28)
+- Gate 0a 통과(`scripts/gate-0a.sh`, 증적 `docs/evidence/gate-0a.log`). Node 이미지 `22.24.0-alpine`, `@hyperledger/fabric-protos` `0.3.8`, `@grpc/grpc-js` `1.14.7`을 확정했습니다.
+- `W2` 미출현 문구와 `W3` 메시지 접두 문구를 실제 네트워크 응답으로 확인했습니다.
