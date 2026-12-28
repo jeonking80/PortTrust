@@ -59,12 +59,13 @@ IMAGES=(
 )
 for i in "${IMAGES[@]}"; do
   docker image inspect "$i" >/dev/null 2>&1 || docker pull -q "$i" >/dev/null
-  ok "이미지 $i $(docker image inspect --format '{{index .RepoDigests 0}}' "$i" | sed 's/.*@//')"
+  ok "이미지 $i $(docker image inspect --format '{{if .RepoDigests}}{{index .RepoDigests 0}}{{else}}(다이제스트 없음){{end}}' "$i" | sed 's/.*@//')"
 done
 
 # 5. 표준 test-network의 부동 태그를 고정 버전으로 치환
 TN="$SAMPLES/test-network"
-# 두 번째 실행부터는 치환할 파일이 없어 grep이 1을 반환한다.
+# 버전만 바꿔 다시 실행해도 새 버전이 적용되도록 원본으로 되돌린 뒤 치환한다.
+git -C "$SAMPLES" checkout -q -- test-network
 { grep -rlE 'hyperledger/fabric-(peer|orderer|ca):latest|fabric-nodeenv:2\.5$' "$TN" "$SAMPLES/config" || true; } | while read -r f; do
   sed -i -E \
     -e "s#(hyperledger/fabric-(peer|orderer)):latest#\1:$FABRIC_VERSION#g" \

@@ -21,16 +21,17 @@ dev-peer0.org2.example.com-basic_1.0  dev-peer0.org2.example.com-basic_1.0
 orderer.example.com  hyperledger/fabric-orderer:2.5.17
 peer0.org1.example.com  hyperledger/fabric-peer:2.5.17
 peer0.org2.example.com  hyperledger/fabric-peer:2.5.17
-[확인] 체인코드 컨테이너 fabric-shim 2.5.8, Node v22.12.0
+[확인] org1 체인코드 컨테이너 fabric-shim 2.5.8, Node v22.12.0
+[확인] org2 체인코드 컨테이너 fabric-shim 2.5.8, Node v22.12.0
 == Gateway 검증 (node:22.24.0-alpine)
 Node v22.24.0, fabric-gateway 1.13.0, fabric-protos 0.3.8
-[확인] 커밋 VALID(0): tx b327941d6525f6234a2a89e127992c54dde43d7c20e752d63404b0e8c5f09845, 블록 6
-[확인] 양측 Peer 조회 일치: {"AppraisedValue":100,"Color":"blue","ID":"gate0a-1798440807797","Owner":"terminal","Size":5}
-[확인] 양측 COMMIT_HASH(인덱스 4) 일치: 0a20d283194b84088247007416e795ff556ab4dfdccb85a7c85b990e3c8192c309e0
+[확인] 커밋 VALID(0): tx b8dcc4e79d5c2362103e8a91f7b6fb0ff1625ca732d6b6b7a636ec02c93498af, 블록 6
+[확인] 양측 Peer 조회 일치: {"AppraisedValue":100,"Color":"blue","ID":"gate0a-1798461104429","Owner":"terminal","Size":5}
+[확인] 양측 COMMIT_HASH(인덱스 4) 일치: 62ce250b530af0888b2c0ee6f7b38beb07eadacfb1dd3fd48e86182cc02dcfdc
 [확인] 양측 qscc.GetTransactionByID validationCode 0
 [확인] 단일 조직 보증 거래는 ENDORSEMENT_POLICY_FAILURE(10)로 거부
 [실측] 미출현 오류: code=2 ["2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index","chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index"]
 [확인] 미출현 판별 문구 일치
-[실측] 체인코드 거부: code=10 ["10 ABORTED: failed to endorse transaction, see attached details for more info","chaincode response 500, The asset gate0a-1798440807797 already exists"]
+[실측] 체인코드 거부: code=10 ["10 ABORTED: failed to endorse transaction, see attached details for more info","chaincode response 500, The asset gate0a-1798461104429 already exists"]
 [확인] 체인코드 오류 원문이 details에 전달됨
 [통과] Gate 0a

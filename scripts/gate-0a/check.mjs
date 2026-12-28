@@ -17,13 +17,13 @@ const text = (b) => Buffer.from(b).toString('utf8');
 const hex = (b) => Buffer.from(b).toString('hex');
 const ok = (m) => console.log(`[확인] ${m}`);
 
-async function open(org, mspId, port) {
+async function open(org, mspId, endpoint) {
   const base = path.join(CRYPTO, 'peerOrganizations', `${org}.example.com`);
   const host = `peer0.${org}.example.com`;
   const first = async (dir) => readFile(path.join(dir, (await readdir(dir))[0]));
   const msp = path.join(base, 'users', `User1@${org}.example.com`, 'msp');
   const client = new grpc.Client(
-    `localhost:${port}`,
+    endpoint,
     grpc.credentials.createSsl(await readFile(path.join(base, 'peers', host, 'tls', 'ca.crt'))),
     { 'grpc.ssl_target_name_override': host },
   );
@@ -52,7 +52,10 @@ async function open(org, mspId, port) {
 
 const errorText = (e) => [e.message, ...(e.details ?? []).map((d) => d.message)];
 
-const orgs = [await open('org1', 'Org1MSP', 7051), await open('org2', 'Org2MSP', 9051)];
+const orgs = [
+  await open('org1', 'Org1MSP', process.env.ORG1_ENDPOINT ?? 'peer0.org1.example.com:7051'),
+  await open('org2', 'Org2MSP', process.env.ORG2_ENDPOINT ?? 'peer0.org2.example.com:9051'),
+];
 try {
   // 1. 쓰기 거래 1건: 보증 → 제출 → 커밋
   const id = `gate0a-${Date.now()}`;
@@ -82,10 +85,12 @@ try {
     common.Block.deserializeBinary(await o.qscc('GetBlockByNumber', CHANNEL, String(status.blockNumber)))));
   const meta = blocks.map((b) => b.getMetadata().getMetadataList_asU8());
   assert.equal(hex(blocks[0].getHeader().getDataHash_asU8()), hex(blocks[1].getHeader().getDataHash_asU8()));
-  assert.ok(meta[0][COMMIT_HASH].length > 0, 'COMMIT_HASH 없음');
-  assert.equal(hex(meta[0][COMMIT_HASH]), hex(meta[1][COMMIT_HASH]));
+  // 메타데이터에는 common.Metadata로 감싼 값이 들어 있어 풀어야 32바이트 해시가 나온다.
+  const commitHashes = meta.map((m) => hex(common.Metadata.deserializeBinary(m[COMMIT_HASH]).getValue_asU8()));
+  assert.match(commitHashes[0], /^[0-9a-f]{64}$/);
+  assert.equal(commitHashes[0], commitHashes[1]);
   assert.equal(hex(meta[0][TX_FILTER]), hex(meta[1][TX_FILTER]));
-  ok(`양측 COMMIT_HASH(인덱스 ${COMMIT_HASH}) 일치: ${hex(meta[0][COMMIT_HASH])}`);
+  ok(`양측 COMMIT_HASH(인덱스 ${COMMIT_HASH}) 일치: ${commitHashes[0]}`);
 
   const processed = await Promise.all(orgs.map(async (o) =>
     peer.ProcessedTransaction.deserializeBinary(await o.qscc('GetTransactionByID', CHANNEL, txId))));
