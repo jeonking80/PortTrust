@@ -1,0 +1,65 @@
+# porttrust-channel 구성. 조직 MSP는 scripts/network-up.sh가 network/organizations에 만든다.
+Organizations:
+  - &OrdererOrg
+    Name: OrdererOrg
+    ID: OrdererOrgMSP
+    MSPDir: ../organizations/ordererOrganizations/porttrust/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "OR('OrdererOrgMSP.member')" }
+      Writers: { Type: Signature, Rule: "OR('OrdererOrgMSP.member')" }
+      Admins: { Type: Signature, Rule: "OR('OrdererOrgMSP.admin')" }
+    OrdererEndpoints: ["orderer.porttrust:7050"]
+
+  - &TerminalOrg
+    Name: TerminalOrgMSP
+    ID: TerminalOrgMSP
+    MSPDir: ../organizations/peerOrganizations/terminal/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "OR('TerminalOrgMSP.admin', 'TerminalOrgMSP.peer', 'TerminalOrgMSP.client')" }
+      Writers: { Type: Signature, Rule: "OR('TerminalOrgMSP.admin', 'TerminalOrgMSP.client')" }
+      Admins: { Type: Signature, Rule: "OR('TerminalOrgMSP.admin')" }
+      Endorsement: { Type: Signature, Rule: "OR('TerminalOrgMSP.peer')" }
+    AnchorPeers: [{ Host: peer0.terminal, Port: 7051 }]
+
+  - &CarrierOrg
+    Name: CarrierOrgMSP
+    ID: CarrierOrgMSP
+    MSPDir: ../organizations/peerOrganizations/carrier/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "OR('CarrierOrgMSP.admin', 'CarrierOrgMSP.peer', 'CarrierOrgMSP.client')" }
+      Writers: { Type: Signature, Rule: "OR('CarrierOrgMSP.admin', 'CarrierOrgMSP.client')" }
+      Admins: { Type: Signature, Rule: "OR('CarrierOrgMSP.admin')" }
+      Endorsement: { Type: Signature, Rule: "OR('CarrierOrgMSP.peer')" }
+    AnchorPeers: [{ Host: peer0.carrier, Port: 9051 }]
+
+Profiles:
+  PortTrustChannel:
+    Policies: &ImplicitPolicies
+      Readers: { Type: ImplicitMeta, Rule: "ANY Readers" }
+      Writers: { Type: ImplicitMeta, Rule: "ANY Writers" }
+      Admins: { Type: ImplicitMeta, Rule: "MAJORITY Admins" }
+    Capabilities: { V2_0: true }
+    Orderer:
+      OrdererType: etcdraft
+      BatchTimeout: 2s
+      BatchSize: { MaxMessageCount: 10, AbsoluteMaxBytes: 99 MB, PreferredMaxBytes: 512 KB }
+      EtcdRaft:
+        Consenters:
+          - Host: orderer.porttrust
+            Port: 7050
+            ClientTLSCert: ../organizations/ordererOrganizations/porttrust/orderers/orderer.porttrust/tls/server.crt
+            ServerTLSCert: ../organizations/ordererOrganizations/porttrust/orderers/orderer.porttrust/tls/server.crt
+      Organizations: [*OrdererOrg]
+      Policies:
+        <<: *ImplicitPolicies
+        BlockValidation: { Type: ImplicitMeta, Rule: "ANY Writers" }
+      Capabilities: { V2_0: true }
+    Application:
+      Organizations: [*TerminalOrg, *CarrierOrg]
+      Policies:
+        <<: *ImplicitPolicies
+        # 두 조직 모두 승인해야 체인코드 정의를 바꿀 수 있다.
+        LifecycleEndorsement: { Type: ImplicitMeta, Rule: "ALL Endorsement" }
+        # 체인코드에 정책을 따로 지정하지 않아도 양측 Peer 보증을 요구한다(기획서 3.3).
+        Endorsement: { Type: Signature, Rule: "AND('TerminalOrgMSP.peer', 'CarrierOrgMSP.peer')" }
+      Capabilities: { V2_5: true }

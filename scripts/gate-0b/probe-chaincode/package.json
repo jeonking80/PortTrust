@@ -1,0 +1,12 @@
+{
+  "name": "porttrust-probe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gate 0b 점검용 체인코드. 업무 체인코드가 아니다.",
+  "main": "index.js",
+  "scripts": { "start": "fabric-chaincode-node start" },
+  "dependencies": {
+    "fabric-contract-api": "2.5.8",
+    "fabric-shim": "2.5.8"
+  }
+}

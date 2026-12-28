@@ -540,3 +540,8 @@ coverage/
 ### 8.4 Stage 0a 실측 반영 (v2.4 유지, 2026-12-28)
 - Gate 0a 통과(`scripts/gate-0a.sh`, 증적 `docs/evidence/gate-0a.log`). Node 이미지 `22.24.0-alpine`, `@hyperledger/fabric-protos` `0.3.8`, `@grpc/grpc-js` `1.14.7`을 확정했습니다.
 - `W2` 미출현 문구와 `W3` 메시지 접두 문구를 실제 네트워크 응답으로 확인했습니다.
+
+### 8.5 Stage 0b 실측 반영 (v2.4 유지, 2026-12-28)
+- Gate 0b 통과(`scripts/gate-0b.sh`, 증적 `docs/evidence/gate-0b.log`). `test-network`를 치환하지 않고 같은 구성의 Compose·`configtx.yaml`을 `network/`에 직접 두어 `network.sh`의 `:latest` 경로를 쓰지 않습니다.
+- 채널 기본 보증 정책도 `AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')`로 두고, 체인코드 정의 변경은 두 조직 모두의 승인을 요구합니다.
+- 미출현 `txId` 문구가 양측 Peer에서 `no such transaction ID [<txId>] in index`로 같음을 확인했습니다.

@@ -1,0 +1,33 @@
+[확인] 네트워크 정의의 이미지 버전 고정: couchdb:3.4.2 hyperledger/fabric-ca:1.5.22 hyperledger/fabric-nodeenv:2.5.8 hyperledger/fabric-orderer:2.5.17 hyperledger/fabric-peer:2.5.17 node:22.24.0-alpine 
+[확인] Fabric CA 3기 기동, 계정 발급 완료
+[확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
+[확인] 체인코드 probe 1.0 배포(순번 1), 보증 정책 AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')
+== 실행 중인 컨테이너
+ca.carrier  hyperledger/fabric-ca:1.5.22
+ca.orderer  hyperledger/fabric-ca:1.5.22
+ca.terminal  hyperledger/fabric-ca:1.5.22
+couchdb0.carrier  couchdb:3.4.2
+couchdb0.terminal  couchdb:3.4.2
+dev-peer0.carrier-probe_1.0  dev-peer0.carrier-probe_1.0
+dev-peer0.terminal-probe_1.0  dev-peer0.terminal-probe_1.0
+orderer.porttrust  hyperledger/fabric-orderer:2.5.17
+peer0.carrier  hyperledger/fabric-peer:2.5.17
+peer0.terminal  hyperledger/fabric-peer:2.5.17
+[확인] terminal 체인코드 런타임 hyperledger/fabric-nodeenv:2.5.8, fabric-shim 2.5.8
+[확인] carrier 체인코드 런타임 hyperledger/fabric-nodeenv:2.5.8, fabric-shim 2.5.8
+== Gateway 검증 (node:22.24.0-alpine)
+[확인] 신원 TerminalOrgMSP / term_op_01 / role=terminal_operator
+[확인] 신원 TerminalOrgMSP / auditor_01 / role=auditor
+[확인] 신원 CarrierOrgMSP / carrier_drv_01 / role=carrier_driver
+[확인] 신원 CarrierOrgMSP / carrier_drv_02 / role=carrier_driver
+[확인] 신원 CarrierOrgMSP / auditor_01 / role=auditor
+[확인] 양측 쓰기 커밋 VALID(0): tx 64e325feeae42d641c51fffbeaacd41a8317a824554c501533a31d81ff51cbfd, 블록 5
+[확인] 양측 Peer 조회와 CouchDB 리치 쿼리 결과 일치
+[확인] auditor qscc 조회, 양측 COMMIT_HASH 일치: 6178f8f8cc84f9b4e5a353b01bca18d6d4231eab79bb9d3a5f4d2686f5385903
+[확인] 거래에 TerminalOrgMSP·CarrierOrgMSP 양측 보증 서명 확인
+[실측] auditor 쓰기 거부: code=10 ["10 ABORTED: failed to endorse transaction, see attached details for more info","chaincode response 500, PORTTRUST_ERR:403:UNAUTHORIZED_ROLE:role=auditor"]
+[확인] 양측 auditor 쓰기 차단(PORTTRUST_ERR:403:UNAUTHORIZED_ROLE)
+[확인] 단일 조직 보증 거래는 양쪽 모두 ENDORSEMENT_POLICY_FAILURE(10), 상태 미반영
+[실측] 미출현 오류: code=2 ["2 UNKNOWN: evaluate call to endorser returned error: chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index","chaincode response 500, Failed to get transaction with id 0000000000000000000000000000000000000000000000000000000000000000, error no such transaction ID [0000000000000000000000000000000000000000000000000000000000000000] in index"]
+[확인] 양측 미출현 판별 문구 일치
+[통과] Gate 0b
