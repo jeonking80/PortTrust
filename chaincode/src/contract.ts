@@ -1,9 +1,9 @@
 import { Contract, type Context } from 'fabric-contract-api';
 import {
-  CARRIER_MSP, HANDOVER_STATUSES, isValidContainerNo, isValidSealNo, normalizeSealNo, payloadHash, TERMINAL_MSP,
+  CARRIER_MSP, findAbnormalities, HANDOVER_STATUSES, isValidContainerNo, isValidSealNo, normalizeSealNo, payloadHash, TERMINAL_MSP,
   type CorrectionRecord, type HandoverAsset, type HandoverStatus, type ObservedCheck, type ResolutionType,
 } from '../../shared/src';
-import { evaluateCheck, findAbnormalities } from './checks';
+import { evaluateCheck } from './checks';
 import { reject } from './errors';
 import { actorOf, requireAssignedDriver, requireWriter, type Caller } from './identity';
 import {

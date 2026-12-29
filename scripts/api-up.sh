@@ -9,9 +9,7 @@ use_npm_cafile
 ensure_env
 wait_endorsers porttrust
 
-quiet "API 이미지를 만들지 못했습니다." docker build --file "$ROOT/backend/Dockerfile" --tag porttrust-api:1.0.0 \
-  --build-arg API_NODE_IMAGE="$API_NODE_IMAGE" --build-arg APP_UID="$(id -u)" \
-  ${NPM_CAFILE:+--secret "id=npm_ca,src=$NPM_CAFILE"} "$ROOT"
+build_image porttrust-api:1.0.0 backend --build-arg APP_UID="$(id -u)"
 if ! compose up -d --wait api-terminal api-carrier api-monitor >/dev/null 2>&1; then
   for api in api-terminal api-carrier api-monitor; do echo "== $api"; docker logs --tail 10 $api 2>&1 || true; done >&2
   die "API를 시작하지 못했습니다."

@@ -1,0 +1,7 @@
+{
+  "name": "porttrust-gate-3",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "dependencies": { "playwright-core": "1.63.0" }
+}

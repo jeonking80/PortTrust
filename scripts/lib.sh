@@ -52,6 +52,13 @@ compose() {
     -f "$NET/compose.yaml" "$@"
 }
 
+# 저장소의 코드로 이미지를 만든다.
+build_image() { # 태그 폴더 빌드인자...
+  local tag="$1" dir="$2"; shift 2
+  quiet "$tag 이미지를 만들지 못했습니다." docker build --file "$ROOT/$dir/Dockerfile" --tag "$tag" \
+    --build-arg API_NODE_IMAGE="$API_NODE_IMAGE" ${NPM_CAFILE:+--secret "id=npm_ca,src=$NPM_CAFILE"} "$@" "$ROOT"
+}
+
 # 평소에는 출력을 숨기고 실패하면 원인을 보여준다.
 quiet() { # 실패문구 명령...
   local msg="$1" out; shift

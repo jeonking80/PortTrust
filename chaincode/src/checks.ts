@@ -22,13 +22,3 @@ export function evaluateCheck(handover: HandoverAsset, input: CheckInput): Obser
     reportedAt: input.reportedAt,
   };
 }
-
-/** 터미널 신고와 비교해 새로 발견된 이상 항목. 비어 있으면 정상 인계할 수 있다. */
-export function findAbnormalities({ terminalCheck: t }: HandoverAsset, c: ObservedCheck): string[] {
-  return [
-    !c.sealMatched && '봉인번호 불일치',
-    t.sealIntact && !c.sealIntact && '봉인 훼손',
-    c.additionalDamage && '추가 파손',
-    t.doorLockOk && !c.doorLockOk && '도어 잠금 이상',
-  ].filter((v): v is string => v !== false);
-}

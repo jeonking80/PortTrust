@@ -137,6 +137,9 @@ function authRoutes(app: express.Express, instance: Instance, auth: Auth): void 
     const body = fields(req, ['userId', 'password']);
     const result = await auth.login(string(body.userId, 'userId'), string(body.password, 'password'));
     if (!result) throw new ApiError(401, 'LOGIN_FAILED', '계정 또는 비밀번호가 올바르지 않습니다.');
+    // 계정을 바꾸면 이 브라우저가 쓰던 이전 세션은 끝낸다.
+    const previous = auth.find(req.headers.cookie);
+    if (previous) auth.logout(previous.token);
     res.cookie(auth.cookieName, result.token, cookie).json(profile(result.session));
   });
   // 관제의 읽기 전용 제한보다 먼저 등록해 로그아웃은 할 수 있게 한다.
@@ -277,8 +280,8 @@ function internalRoutes(app: express.Express, { instance, internalToken, store }
   });
   app.get('/internal/requests', (_req, res) => { res.json({ items: store.list().map(summary) }); });
   app.get('/internal/requests/:orgRequestKey', (req, res) => {
-    const [owner, requestId] = param(req, 'orgRequestKey').split(':'); // 두 값 모두 ':'를 쓸 수 없다.
-    const row = store.get(owner, requestId ?? '');
+    const parts = param(req, 'orgRequestKey').split(':'); // 두 값 모두 ':'를 쓸 수 없다.
+    const row = parts.length === 2 ? store.get(parts[0], parts[1]) : null;
     if (!row) throw new ApiError(404, 'NOT_FOUND', '요청을 찾을 수 없습니다.');
     res.json(summary(row));
   });

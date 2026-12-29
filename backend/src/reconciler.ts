@@ -5,6 +5,7 @@ import type { RequestRow, RequestStatus, RequestStore } from './store';
 
 export type LookupResult = 'FOUND' | 'NOT_FOUND' | 'PEER_UNAVAILABLE' | 'NOT_NEEDED';
 const DELAYS_MS = [2_000, 5_000, 10_000];
+const UNRESOLVED: readonly RequestStatus[] = ['SUBMITTING', 'PENDING', 'UNKNOWN'];
 
 export function committedStatus(validationCode: number): RequestStatus {
   switch (validationCode) {
@@ -56,7 +57,7 @@ export class Reconciler {
 
   /** 소유자의 수동 재확인. 늦게 커밋된 거래를 찾으면 만료된 요청도 바로잡는다. 없으면 상태를 유지한다. */
   async checkNow(row: RequestRow): Promise<{ row: RequestRow; lookup: LookupResult }> {
-    if (row.txId === null || !['SUBMITTING', 'PENDING', 'UNKNOWN', 'UNKNOWN_EXPIRED'].includes(row.status)) {
+    if (row.txId === null || !(UNRESOLVED.includes(row.status) || row.status === 'UNKNOWN_EXPIRED')) {
       return { row, lookup: 'NOT_NEEDED' };
     }
     const lookup = await this.find(row);
@@ -86,6 +87,8 @@ export class Reconciler {
 
   /** 더 확인할 필요가 없으면 true */
   private async poll(row: RequestRow, poll: Poll): Promise<boolean> {
+    // 소유자의 수동 재확인으로 이미 확정됐으면 끝낸다.
+    if (!UNRESOLVED.includes(this.store.get(row.ownerEnrollmentId, row.requestId)!.status)) return true;
     const result = await this.find(row);
     if (this.stopped || result === 'FOUND') return true;
     const checkedAt = new Date().toISOString();

@@ -139,6 +139,16 @@ describe('리콘실러', () => {
     expect(await reconciler.checkNow(row())).toMatchObject({ lookup: 'FOUND', row: { status: 'INVALID_MVCC', validationCode: 11 } });
     expect(ledger.submits).toBe(1);
   });
+  test('수동 재확인으로 확정되면 예약된 확인은 원장에 묻지 않고 끝난다', async () => {
+    await unknown();
+    ledger.onTransaction = async () => ({ validationCode: 0, endorsingMsps: [] });
+    expect((await reconciler.checkNow(row())).lookup).toBe('FOUND');
+    const lookup = jest.fn(async () => { throw peerDown(); });
+    ledger.onTransaction = lookup;
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(row()).toMatchObject({ status: 'COMMITTED', reconcileState: 'IDLE' });
+  });
   test('Peer 장애 시간은 만료에 넣지 않는다', async () => {
     await unknown();
     await jest.advanceTimersByTimeAsync(60_000);

@@ -441,7 +441,7 @@
   swap=2GB
   ```
 - **저장 경로 및 줄바꿈:** Windows 경로(`/mnt/c/...`)가 아닌 **WSL2 네이티브 홈(`~/projects/porttrust`)** 사용, `git config --global core.autocrlf false` 설정.
-- **포트 점검:** `7050`(Orderer), `7051`/`9051`(Peers), `5984`/`7984`(CouchDB), `7054`/`8054`/`9054`(CA), `4001`/`4002`/`4003`(분리 API 3기).
+- **포트 점검:** `7050`(Orderer), `7051`/`9051`(Peers), `5984`/`7984`(CouchDB), `7054`/`8054`/`9054`(CA), `4001`/`4002`/`4003`(분리 API 3기), `4000`(웹 화면).
 
 ### 5.2 정확한 버전 고정표 (**커스텀 Compose·스크립트·`core.yaml` 내 `:latest` / `:2.5` 부동 태그 사용 전면 금지**)
 
@@ -456,6 +456,7 @@
 | **Node.js 런타임 & API 베이스 이미지** | **`node:22.24.0-alpine`** *(Stage 0a 실측 확정, 2026-12-28)* | `@hyperledger/fabric-gateway` `1.13.0`의 `engines.node: ">=22.12.0"` 충족; 이 이미지 안에서 Gateway 거래 커밋 확인. 체인코드 런타임은 별도로 `fabric-nodeenv:2.5.8`에 내장된 Node `22.12.0`을 사용 |
 | **`@hyperledger/fabric-protos`** | **`0.3.8`** *(Stage 0a 실측 확정, `--save-exact`)* | `qscc` 응답 디코딩용. `fabric-gateway` `1.13.0`의 `^0.3.0` 범위 충족, `COMMIT_HASH`(인덱스 4)·`ProcessedTransaction` 디코딩 확인. `@grpc/grpc-js`는 `1.14.7`로 고정 |
 | **SQLite 드라이버 `better-sqlite3`** | **`13.2.0`** *(Stage 2 실측 확정, `--save-exact`)* | `BEGIN IMMEDIATE` 지원, `node:22.24.0-alpine` 이미지에서 동작 확인. 컴파일된 파일을 포함하므로 `backend/.npmrc`로 설치 스크립트를 끔 |
+| **웹 화면** | **`react` `19.3.1`, `react-router` `8.5.5`, `vite` `8.4.6`, `nginx:1.30.9-alpine`** *(Stage 3 확정, `--save-exact`)* | 화면 파일 제공과 API 전달을 nginx 컨테이너 하나가 담당. 이미지는 `scripts/versions.env`의 값만 사용 |
 
 > **Stage 0 최우선 관문 (Gate 0a → Gate 0b 2단계 분할):**  
 > - **Gate 0a (환경·호환성 검증):** 표준 `fabric-samples/test-network` (`5789681`, `Org1MSP`/`Org2MSP`) + 고정 이미지(`2.5.17`/`1.5.22`/`3.4.2`/`fabric-nodeenv:2.5.8`)로 네트워크 기동 후 **최소 체인코드 쓰기 거래 1건 보증 → 커밋 → 양측 Peer 조회 성공** 확인. 이 시점에 Node.js·`@hyperledger/fabric-protos` 정확한 패치 버전을 실측·잠금합니다.  
@@ -576,3 +577,9 @@ coverage/
 - SQLite 드라이버를 `better-sqlite3` `13.2.0`으로 확정했습니다(5.2).
 - Orderer의 확정 거부를 요청 상태 `FAILED_SUBMIT`(`503 ORDERER_REJECTED`)로 추가했습니다(3.6). Fabric Gateway는 `SERVICE_UNAVAILABLE` 문자열을 전달하지 않으므로 오류 `details`의 유무로 구분합니다.
 - API 사용법과 구현 중 정한 규칙은 `docs/stage-2.md`, 요청·응답 형식은 `backend/openapi.yaml`에 정리했습니다.
+
+### 8.9 Stage 3 구현 반영 (v2.4 유지, 2026-12-29)
+- 웹 화면 버전과 포트 `4000`을 확정했습니다(5.1, 5.2).
+- 세 화면은 같은 출처(`localhost:4000`)에서 제공하고 `/{포털}/api/`만 해당 조직 API로 전달합니다. 세션 쿠키의 경로를 포털별로 좁혀 조직 간에 섞이지 않게 했습니다.
+- 현장 이상 판정 함수를 `shared/`로 옮겨 체인코드와 화면이 함께 씁니다. 판정 규칙은 그대로입니다.
+- 화면 규칙과 한계는 `docs/stage-3.md`에 정리했습니다.

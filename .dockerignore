@@ -1,4 +1,4 @@
-# API 이미지 빌드에 필요한 것만 보낸다. 개인키와 비밀값이 이미지에 들어가지 않게 한다.
+# API와 웹 이미지 빌드에 필요한 것만 보낸다. 개인키와 비밀값이 이미지에 들어가지 않게 한다.
 *
 !shared/package.json
 !shared/package-lock.json
@@ -7,3 +7,12 @@
 !backend/package-lock.json
 !backend/.npmrc
 !backend/src
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/.npmrc
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/nginx.conf
+!frontend/public
+!frontend/src

@@ -250,3 +250,21 @@ services:
       - ./organizations/peerOrganizations/carrier/peers/peer0.carrier/tls/ca.crt:/tls/carrier.crt:ro
       - evidence-terminal:/evidence/terminal:ro
       - evidence-carrier:/evidence/carrier:ro
+
+  # 화면 3개와 API 전달용 프록시. 키·DB·증빙·비밀값을 갖지 않는다.
+  web:
+    image: porttrust-web:1.0.0
+    pull_policy: never
+    container_name: porttrust-web
+    profiles: [api]
+    networks: [porttrust]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports: ["127.0.0.1:4000:8080"]

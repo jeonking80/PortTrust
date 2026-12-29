@@ -97,6 +97,14 @@ describe('로그인', () => {
     expect((await call('monitor', 'POST', '/api/auth/logout', undefined, { cookie })).status).toBe(204);
     expect((await call('monitor', 'GET', '/api/auth/me', undefined, { cookie })).status).toBe(401);
   });
+  test('계정을 바꾸면 이전 세션은 끝나고, 로그인에 실패하면 유지된다', async () => {
+    const cookie = await login('carrier', 'driver01');
+    const me = async () => (await call('carrier', 'GET', '/api/auth/me', undefined, { cookie })).status;
+    await call('carrier', 'POST', '/api/auth/login', { userId: 'driver02', password: 'x' }, { cookie });
+    expect(await me()).toBe(200);
+    await call('carrier', 'POST', '/api/auth/login', { userId: 'driver02', password: PASSWORD }, { cookie });
+    expect(await me()).toBe(401);
+  });
   test('로그인하지 않으면 원장에 묻지 않고 401', async () => {
     expect((await call('terminal', 'POST', '/api/handovers/H/cancel', { reason: 'x' }, { key: 'k' })).status).toBe(401);
     expect((await call('terminal', 'GET', '/api/handovers/H')).status).toBe(401);
@@ -176,7 +184,9 @@ describe('요청 추적과 격리', () => {
     expect(body).toMatchObject({ orgMsp: 'CarrierOrgMSP', ownerEnrollmentId: 'carrier_drv_01', status: 'COMMITTED' });
     expect(Object.keys(body)).not.toEqual(expect.arrayContaining(['resultJson']));
     expect(body).not.toHaveProperty('result');
-    expect((await call('carrier', 'GET', '/internal/requests/none', undefined, auth('token-carrier'))).status).toBe(404);
+    for (const key of ['none', 'carrier_drv_01:mine:x']) {
+      expect((await call('carrier', 'GET', `/internal/requests/${key}`, undefined, auth('token-carrier'))).status).toBe(404);
+    }
   });
 });
 

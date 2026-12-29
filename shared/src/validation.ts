@@ -1,5 +1,5 @@
 // 여러 계층이 똑같이 적용해야 하는 형식 규칙
-import { CARRIER_MSP, TERMINAL_MSP } from './types';
+import { CARRIER_MSP, TERMINAL_MSP, type HandoverAsset, type ObservedCheck } from './types';
 
 /** ISO 6346: 소유자 코드 3자 + 장비 구분 U/J/Z + 일련번호 6자 + 체크디지트 */
 export function isValidContainerNo(containerNo: string): boolean {
@@ -31,4 +31,14 @@ export function contentAddressedKey(uploadedByMsp: string, sha256Hash: string): 
   const slug = ORG_SLUGS[uploadedByMsp];
   if (!slug) throw new Error(`알 수 없는 조직입니다: ${uploadedByMsp}`);
   return `${slug}/${sha256Hash.slice(0, 2)}/${sha256Hash}`;
+}
+
+/** 터미널 신고와 비교해 새로 발견된 이상 항목. 비어 있으면 정상 인계할 수 있다. */
+export function findAbnormalities({ terminalCheck: t }: Pick<HandoverAsset, 'terminalCheck'>, c: Omit<ObservedCheck, 'reportedAt'>): string[] {
+  return [
+    !c.sealMatched && '봉인번호 불일치',
+    t.sealIntact && !c.sealIntact && '봉인 훼손',
+    c.additionalDamage && '추가 파손',
+    t.doorLockOk && !c.doorLockOk && '도어 잠금 이상',
+  ].filter((v): v is string => v !== false);
 }
