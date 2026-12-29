@@ -175,22 +175,37 @@ function ledgerRoutes(app: express.Express, { instance, evidence }: OrgDeps | Mo
       res.type('json').send(await read(res, fn, param(req, 'handoverId')));
     });
   }
-  app.get('/api/handovers/:handoverId/evidences/verification', async (req, res) => {
-    const id = param(req, 'handoverId');
+  /** 인계와 이의 제기에 등록된 증빙 전부 */
+  const evidencesOf = async (res: Response, id: string) => {
     const handover: HandoverAsset = JSON.parse(await read(res, 'GetHandover', id));
     const disputes: DisputeRecord[] = JSON.parse(await read(res, 'GetDisputesByHandover', id));
-    const targets = [
+    return [
       ...handover.evidences.map((e) => ({ e, disputeId: null as string | null })),
       ...disputes.flatMap((d) => d.evidences.map((e) => ({ e, disputeId: d.disputeId }))),
     ];
+  };
+  app.get('/api/handovers/:handoverId/evidences/verification', async (req, res) => {
+    const id = param(req, 'handoverId');
     const items = [];
-    for (const { e, disputeId } of targets) {
+    for (const { e, disputeId } of await evidencesOf(res, id)) {
       items.push({
         evidenceId: e.evidenceId, stage: e.stage, disputeId, sha256Hash: e.sha256Hash,
         result: await evidence.verify(e.contentAddressedKey, e.sha256Hash),
       });
     }
     res.json({ handoverId: id, items });
+  });
+  app.get('/api/handovers/:handoverId/evidences/:sha256Hash', async (req, res) => {
+    const found = (await evidencesOf(res, param(req, 'handoverId'))).find(({ e }) => e.sha256Hash === req.params.sha256Hash)?.e;
+    if (!found) throw new ApiError(404, 'NOT_FOUND', '이 인계에 등록된 증빙이 아닙니다.');
+    const content = await evidence.read(found.contentAddressedKey, found.sha256Hash);
+    // 올린 쪽이 정한 형식을 그대로 믿지 않는다. 허용한 형식이 아니면 화면에서 열리지 않게 한다.
+    const known = EVIDENCE_MIME_TYPES.includes(found.mimeType);
+    res.set({
+      'Content-Type': known ? found.mimeType : 'application/octet-stream',
+      'Content-Disposition': `${known ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(found.fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    }).send(content);
   });
 }
 

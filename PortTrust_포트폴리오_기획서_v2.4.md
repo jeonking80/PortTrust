@@ -412,7 +412,7 @@
    - **이중 계층 표시:** 기술 검증(`Endorsing MSPs`, `Tx ID`, `Block Number`, `Validation Code`, `COMMIT_HASH`)과 업무 승인(`Terminal` / `Carrier` 서명·`approvedPayloadHash`) 분리 표시
    - **시각 분리 표기:** `txProposalTime` (거래 제안 시각) vs `reportedAt` (현장 신고 시각)
    - **원본 + 합의 정정 오버레이 & 타임라인 병합:** `getHistoryForKey` + `GetDisputesByHandover` + `GetCorrectionsByHandover` 병합 표시 및 `CORRECTION_ACCEPTED` 정정값 오버레이 표기
-   - **증빙 무결성 검증 버튼:** `VERIFIED` / `MISMATCH` / `MISSING` 3상태 구분 표시
+   - **증빙 무결성 검증 버튼:** `VERIFIED` / `MISMATCH` / `MISSING` 3상태 구분 표시 *(세 포털 공통. 사진 조회도 원장의 해시와 일치하는 파일만 제공)*
    - **통합 요청 추적 패널:** 양 조직 API의 `/internal/requests` 집계 표시(`ownerEnrollmentId`, `requestId`, `txId`, `status`, `reconcileState`, `reconcileElapsedValidSec`) + **원장 조회 버튼**(`GET /api/ledger/transactions/:txId`: 양측 Peer의 `qscc.GetTransactionByID` 결과만 표시하고 요청 상태는 변경하지 않음; 상태를 바꾸는 재확인은 각 조직 포털에서만 가능). 단일 API 장애 시 graceful degradation
 
 ---
@@ -457,7 +457,7 @@
 | **Node.js 런타임 & API 베이스 이미지** | **`node:22.24.0-alpine`** *(Stage 0a 실측 확정, 2026-12-28)* | `@hyperledger/fabric-gateway` `1.13.0`의 `engines.node: ">=22.12.0"` 충족; 이 이미지 안에서 Gateway 거래 커밋 확인. 체인코드 런타임은 별도로 `fabric-nodeenv:2.5.8`에 내장된 Node `22.12.0`을 사용 |
 | **`@hyperledger/fabric-protos`** | **`0.3.8`** *(Stage 0a 실측 확정, `--save-exact`)* | `qscc` 응답 디코딩용. `fabric-gateway` `1.13.0`의 `^0.3.0` 범위 충족, `COMMIT_HASH`(인덱스 4)·`ProcessedTransaction` 디코딩 확인. `@grpc/grpc-js`는 `1.14.7`로 고정 |
 | **SQLite 드라이버 `better-sqlite3`** | **`13.2.0`** *(Stage 2 실측 확정, `--save-exact`)* | `BEGIN IMMEDIATE` 지원, `node:22.24.0-alpine` 이미지에서 동작 확인. 컴파일된 파일을 포함하므로 `backend/.npmrc`로 설치 스크립트를 끔 |
-| **웹 화면** | **`react` `19.3.1`, `react-router` `8.5.5`, `vite` `8.4.6`, `nginx:1.30.9-alpine`** *(Stage 3 확정, `--save-exact`)* | 화면 파일 제공과 API 전달을 nginx 컨테이너 하나가 담당. 이미지는 `scripts/versions.env`의 값만 사용 |
+| **웹 화면** | **`react` `19.3.1`, `react-router` `8.5.5`, `vite` `8.4.6`, `nginx:1.30.9-alpine`, 글꼴 `@fontsource-variable/pretendard` `5.2.2`, 아이콘 `lucide-react` `1.90.0`** *(Stage 3 확정, `--save-exact`)* | 화면 파일 제공과 API 전달을 nginx 컨테이너 하나가 담당. 이미지는 `scripts/versions.env`의 값만 사용 |
 
 > **Stage 0 최우선 관문 (Gate 0a → Gate 0b 2단계 분할):**  
 > - **Gate 0a (환경·호환성 검증):** 표준 `fabric-samples/test-network` (`5789681`, `Org1MSP`/`Org2MSP`) + 고정 이미지(`2.5.17`/`1.5.22`/`3.4.2`/`fabric-nodeenv:2.5.8`)로 네트워크 기동 후 **최소 체인코드 쓰기 거래 1건 보증 → 커밋 → 양측 Peer 조회 성공** 확인. 이 시점에 Node.js·`@hyperledger/fabric-protos` 정확한 패치 버전을 실측·잠금합니다.  
@@ -594,3 +594,8 @@ coverage/
 - 공개 `README.md`, 시연 영상(`docs/demo/`), 공개 전 점검(`scripts/audit.sh`)을 추가했습니다.
 - 체인코드 단위 테스트가 모든 쓰기 거래에서 리치 쿼리를 부르지 않는지 확인합니다(3.7).
 - 완료 기준(6.2) 대조표는 `docs/stage-5.md`에 있습니다. WSL2 + Docker Desktop 실행은 미확인입니다.
+
+### 8.12 화면 개편 (v2.4 유지, 2026-12-29)
+- 세 화면의 구성과 디자인을 "지금 할 일" 중심으로 다시 만들었습니다. 3.9의 기능과 표시 요구사항은 바뀌지 않았습니다.
+- 승인자가 상대의 사진을 볼 수 있게 `GET /api/handovers/:handoverId/evidences/:sha256Hash`를 추가했습니다. 원장에 기록된 해시만 받고, 파일이 없으면 `404 EVIDENCE_MISSING`, 해시가 다르면 `500 EVIDENCE_CORRUPTED_ON_DISK`입니다.
+- 화면 구성과 정한 규칙은 `docs/stage-3.md`에 정리했습니다.

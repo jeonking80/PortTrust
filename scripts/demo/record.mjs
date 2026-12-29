@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { drawPhoto } from './photo.mjs';
 
 const ROOT = path.join(import.meta.dirname, '../..');
 const { chromium } = createRequire(path.join(ROOT, 'scripts/gate-3/'))('playwright-core');
@@ -29,6 +30,10 @@ await context.addInitScript(() => {
       Object.assign(bar.style, { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 9999, padding: '14px 28px', background: '#14202b', color: '#fff',
         font: '600 21px/1.45 sans-serif', whiteSpace: 'pre-line', pointerEvents: 'none', minHeight: '62px', boxSizing: 'border-box' });
       document.body.style.paddingBottom = '110px';
+      // 왼쪽 아래의 계정 메뉴가 설명 띠에 가리지 않게 한다.
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('.shell > header { height: calc(100dvh - 92px) !important; }');
+      document.adoptedStyleSheets = [sheet];
       document.documentElement.style.scrollPaddingBottom = '130px';
     }
     bar.textContent = sessionStorage.getItem('demo-caption') ?? '';
@@ -39,8 +44,7 @@ await context.addInitScript(() => {
 const page = await context.newPage();
 for (const [portal, user] of [['terminal', 'operator01'], ['carrier', 'driver01'], ['monitor', 'auditor01']]) {
   await page.goto(`${ORIGIN}/${portal}`);
-  await page.getByLabel('계정').selectOption(user);
-  await page.getByLabel('비밀번호').fill(passwords[user]);
+  await page.getByLabel('비밀번호', { exact: true }).fill(passwords[user]);
   await page.getByRole('button', { name: '로그인' }).click();
   await page.getByRole('button', { name: '로그아웃' }).waitFor();
 }
@@ -70,19 +74,19 @@ const tap = async (locator) => { await point(locator); await locator.click(); aw
 const button = (name) => page.getByRole('button', { name, exact: true });
 const pick = (group, option) => page.getByRole('group', { name: group }).getByLabel(option, { exact: true }).check();
 const type = async (label, text) => page.getByLabel(label).pressSequentially(text, { delay: 35 });
-const attach = async (label, name) => {
-  await page.getByLabel(label).setInputFiles({ name, mimeType: 'image/png', buffer: Buffer.from(`${name}-${id}`) });
+const attach = async (kind, number, name) => {
+  await page.getByLabel('사진 추가').setInputFiles({ name, mimeType: 'image/png', buffer: await drawPhoto(browser, kind, number) });
   await page.getByText(name).first().waitFor();
 };
 const visit = async (route) => { await page.goto(ORIGIN + route); await page.getByRole('button', { name: '로그아웃' }).waitFor(); };
 const state = (text) => page.locator('h1').getByText(text).waitFor();
 const top = () => page.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' }));
 const show = async (locator, ms) => { await locator.first().waitFor(); await locator.first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' })); await sleep(ms); };
-const switchTo = async (user, enrollmentId) => {
-  await tap(button(`${user}(으)로 전환`));
-  await page.getByLabel(`${user} 비밀번호`).fill(passwords[user]);
+const switchTo = async (user, name, enrollmentId) => {
+  await tap(button(`${name}로 전환`));
+  await page.getByLabel(`${name} 비밀번호`, { exact: true }).fill(passwords[user]);
   await tap(button('전환'));
-  await page.getByText(`(${enrollmentId})`).waitFor();
+  await page.getByText(enrollmentId, { exact: true }).waitFor();
 };
 const container = () => {
   const body = `CSQU${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
@@ -94,7 +98,7 @@ const chapters = [];
 const chapter = (name) => { chapters.push({ name, at: Date.now() / 1000 }); console.log(`[녹화] ${name}`); };
 let failed;
 try {
-  await visit('/terminal');
+  await page.goto(ORIGIN);
   // 설명 띠만 바뀌는 장면은 프레임이 하나뿐이므로 건너뛰지 않는다.
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
   chapter('시작');
@@ -103,55 +107,61 @@ try {
 
   chapter('1. 터미널: 반출 등록');
   await say('1. 터미널 담당자가 반출을 등록합니다. 사진 파일은 서버에 두고 SHA-256 해시를 원장에 남깁니다.', 3000);
-  await tap(page.getByRole('link', { name: '반출 등록' }));
+  await tap(page.getByRole('link', { name: '터미널 담당자' }));
+  await tap(page.getByRole('main').getByRole('link', { name: '반출 등록' }));
   await page.getByRole('heading', { name: '반출 등록' }).waitFor();
+  const containerNo = container();
+  await page.getByText('추가 정보 입력').click();
   await page.getByLabel('인계 번호').fill(id);
-  await type('컨테이너 번호', container());
+  await page.getByText('추가 정보 입력').click();
+  await top();
+  await type('컨테이너 번호', containerNo);
   await type('봉인번호', 'SL2026BUS001');
-  for (const [group, option] of [['외관 파손', '없음'], ['도어 잠금', '정상'], ['봉인 상태', '온전'], ['바닥 청결', '깨끗함']]) { await pick(group, option); await sleep(250); }
-  await attach('현장 증빙', '반출 사진.png');
-  await tap(button('등록'));
-  await state('등록됨');
+  for (const [group, option] of [['봉인 상태', '온전'], ['외관 파손', '없음'], ['도어 잠금', '정상'], ['바닥 청결', '깨끗함']]) { await pick(group, option); await sleep(250); }
+  await attach('door', containerNo, '컨테이너 문.png');
+  await attach('seal', 'SL2026BUS001', '봉인.png');
+  await show(page.getByText('봉인.png'), 1200);
+  await tap(button('등록하기'));
+  await state('현장 확인 대기');
   await top();
   await say('양측 Peer가 모두 보증해 커밋되었습니다. 같은 컨테이너는 이 인계가 끝날 때까지 다시 등록할 수 없습니다.', 6000);
 
   chapter('2. 운송사: 현장 확인');
-  await visit(`/carrier/handovers/${id}`);
-  await say('2. 배정된 기사가 현장에서 봉인과 외관을 직접 확인합니다.', 2500);
-  await tap(button('현장 확인'));
+  await visit('/carrier');
+  await say('2. 배정된 기사의 목록 맨 위에 할 일이 나타납니다. 현장에서 봉인과 외관을 직접 확인합니다.', 3000);
+  await tap(page.getByRole('link', { name: id }));
   await type('실제로 본 봉인번호', 'SL2026BUS001');
   for (const [group, option] of [['봉인 상태', '온전'], ['외관 파손', '없음'], ['도어 잠금', '정상']]) { await pick(group, option); await sleep(250); }
-  await tap(button('현장 확인 기록'));
-  await state('현장 확인됨');
+  await tap(button('현장 확인 완료'));
+  await state('승인 대기');
   await sleep(1500);
 
   chapter('3. 배정되지 않은 기사 차단');
-  await say('3. 배정되지 않은 기사(driver02)로 바꿔 승인해 봅니다.', 2000);
-  await switchTo('driver02', 'carrier_drv_02');
+  await say('3. 배정되지 않은 운송 기사 2로 바꿔 승인해 봅니다.', 2000);
+  await switchTo('driver02', '운송 기사 2', 'carrier_drv_02');
+  await tap(page.getByText('권한 검사 직접 확인하기'));
   await tap(button('업무 승인'));
   await page.getByRole('checkbox').check();
-  await tap(button('승인'));
+  await tap(button('승인하기'));
   await show(page.getByText('UNASSIGNED_DRIVER'), 500);
   await say('화면이 아니라 체인코드가 인증서의 신원을 보고 거부했습니다(403 UNASSIGNED_DRIVER).', 5000);
-  await switchTo('driver01', 'carrier_drv_01');
+  await switchTo('driver01', '운송 기사 1', 'carrier_drv_01');
 
   chapter('4. 양측 업무 승인');
   await visit(`/terminal/handovers/${id}`);
   await say('4. 터미널이 먼저 승인합니다. 브라우저가 화면 내용의 해시를 다시 계산해 원장과 대조합니다.', 2500);
-  await tap(button('업무 승인'));
-  await sleep(2500);
+  await show(page.getByRole('heading', { name: '현장 사진·서류' }), 2500);
   await tap(page.getByRole('checkbox'));
   await page.getByRole('checkbox').check();
-  await tap(button('승인'));
+  await tap(button('승인하기'));
   await state('한쪽만 승인');
   await top();
   await say('Peer 보증은 양측이 했지만 업무 승인은 한쪽뿐이라 인계는 끝나지 않습니다.', 5000);
   await visit(`/carrier/handovers/${id}`);
   await say('운송사도 같은 내용에 승인합니다.', 1500);
-  await tap(button('업무 승인'));
   await tap(page.getByRole('checkbox'));
   await page.getByRole('checkbox').check();
-  await tap(button('승인'));
+  await tap(button('승인하기'));
   await state('인계 완료');
   await top();
   await sleep(2500);
@@ -160,36 +170,34 @@ try {
   await say('5. 완료된 뒤 봉인번호 오류를 발견했습니다. 원본은 고칠 수 없고, 정정을 제안해 상대가 합의해야 합니다.', 4000);
   await tap(button('이의 제기'));
   await page.getByLabel('사유').fill('봉인번호 오입력');
-  await attach('분쟁 증빙', '봉인 사진.png');
-  await tap(page.locator('form').getByRole('button', { name: '이의 제기' }));
+  await attach('seal', 'SL2026BUS009', '실제 봉인.png');
+  await tap(button('이의 제기하기'));
   await state('이의 제기 중');
   await visit(`/terminal/handovers/${id}`);
   await say('터미널이 바로잡을 값을 제안합니다.', 1500);
-  await tap(button('정정 제안'));
   await page.getByLabel('사유').fill('현장 재확인');
   await page.getByLabel('정정 내용 요약').fill('봉인번호 정정');
   await page.getByLabel('바로잡을 항목 추가').selectOption('sealNo');
   await page.getByRole('textbox', { name: '봉인번호' }).fill('SL2026BUS009');
-  await tap(button('제안'));
+  await tap(button('정정안 보내기'));
   await page.getByText('원장에 반영되었습니다').first().waitFor();
   await visit(`/carrier/handovers/${id}`);
-  await say('제안한 쪽은 스스로 승인할 수 없습니다. 운송사가 합의해야 효력이 생깁니다.', 2500);
-  await tap(button('정정 합의·반려'));
-  await tap(button('합의'));
+  await say('제안한 쪽은 스스로 동의할 수 없습니다. 운송사가 동의해야 효력이 생깁니다.', 2500);
+  await tap(button('동의하기'));
   await state('인계 완료');
-  await say('원본 값은 그대로 두고, 합의한 정정값을 옆에 표시합니다.');
-  await show(page.getByText('SL2026BUS009'), 5000);
+  await say('원본 값은 그대로 두고, 합의한 정정값을 함께 표시합니다.');
+  await show(page.getByText('합의 정정값'), 5000);
 
   chapter('6. 관제: 기술 검증과 증빙 변조');
   await visit(`/monitor/handovers/${id}`);
   await say('6. 관제는 업무 승인과 기술 검증(Peer 보증·커밋 결과)을 따로 보여줍니다.');
   await show(page.getByRole('heading', { name: '기술 검증 (Fabric)' }), 5000);
-  await tap(button('무결성 검증'));
-  await page.getByText('원본과 일치').nth(1).waitFor();
-  await say('증빙 파일이 원장의 해시와 일치합니다. 이제 서버에서 파일에 1바이트를 덧붙여 보겠습니다.', 4500);
+  await tap(button('위변조 검사'));
+  await page.getByText('원본과 일치').nth(2).waitFor();
+  await say('저장된 사진이 원장의 해시와 일치합니다. 이제 서버에서 파일에 1바이트를 덧붙여 보겠습니다.', 4500);
   // 이 네트워크에서 가장 최근에 저장된 터미널 증빙이 이 인계의 사진이다.
   docker('exec', 'api-terminal', 'sh', '-c', 'f=$(find /evidence/terminal -type f -exec stat -c "%Y %n" {} + | sort -n | tail -1 | cut -d" " -f2-) && chmod u+w "$f" && printf x >> "$f"');
-  await tap(button('무결성 검증'));
+  await tap(button('위변조 검사'));
   await page.getByText('변조 의심').first().waitFor();
   await say('1바이트만 달라져도 변조로 드러납니다. 원본을 다시 올려도 변조된 파일을 덮어쓰지 않습니다.', 5500);
 

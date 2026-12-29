@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { availableActions, fieldRows } from '../src/rules';
+import { availableActions, compare, completedSteps, nextStep, normalizeContainerNo, reportedProblems } from '../src/rules';
 import { buildTimeline } from '../src/timeline';
 import { actor, carrierCheck, correction, dispute, handover, time } from './helpers';
 
@@ -28,19 +28,47 @@ describe('상태별 작업 (기획서 2.2)', () => {
   });
 });
 
-describe('합의 정정 표시', () => {
+describe('양측 비교와 합의 정정 표시', () => {
   const accepted = (adjustedFields: Record<string, unknown>) => correction({ status: 'CORRECTION_ACCEPTED', proposedChanges: { summary: 's', adjustedFields } });
-  const row = (rows: ReturnType<typeof fieldRows>, key: string) => rows.find((r) => r.key === key);
-  test('원본과 합의한 값을 함께 보여준다', () => {
-    const rows = fieldRows(handover(), accepted({ sealNo: 'SL2026BUS009', 'terminalCheck.exteriorDamage': true, memo: { a: 1 } }));
-    expect(row(rows, 'sealNo')).toMatchObject({ original: 'SL2026BUS001', agreed: 'SL2026BUS009' });
-    expect(row(rows, 'terminalCheck.exteriorDamage')).toMatchObject({ original: '없음', agreed: '있음' });
-    expect(row(rows, 'containerNo')).toMatchObject({ original: 'CSQU3054383', agreed: null });
-    expect(row(rows, 'memo')).toMatchObject({ original: '-', agreed: '{"a":1}' });
+  const row = (c: ReturnType<typeof compare>, label: string) => c.rows.find((r) => r.label === label)!;
+  test('원본과 합의한 값을 함께 보여주고, 자리가 없는 항목도 빠뜨리지 않는다', () => {
+    const c = compare(handover(), accepted({ sealNo: 'SL2026BUS009', 'terminalCheck.exteriorDamage': true, memo: { a: 1 } }));
+    expect(row(c, '봉인번호').terminal).toMatchObject({ text: 'SL2026BUS001', agreed: 'SL2026BUS009' });
+    expect(row(c, '외관 파손').terminal).toMatchObject({ text: '없음', agreed: '있음', tone: 'good' });
+    expect(c.facts[0]).toMatchObject({ key: 'containerNo', text: 'CSQU3054383', agreed: null });
+    expect(c.others).toMatchObject([{ label: 'memo', text: '-', agreed: '{"a":1}' }]);
   });
   test('합의되지 않은 제안은 표시하지 않는다', () => {
-    expect(fieldRows(handover(), correction()).every((r) => r.agreed === null)).toBe(true);
+    const c = compare(handover(), correction());
+    expect([...c.facts, ...c.rows.flatMap((r) => [r.terminal, r.carrier])].every((cell) => !cell?.agreed)).toBe(true);
   });
+  test('운송사가 확인한 뒤에만 다른 값을 표시하며, 특이사항은 비교하지 않는다', () => {
+    const differs = (h: ReturnType<typeof handover>) => compare(h, null).rows.filter((r) => r.differs).map((r) => r.label);
+    expect(differs(handover())).toEqual([]);
+    expect(differs(handover({ carrierCheck: { ...carrierCheck, exteriorDamage: true, notes: '긁힘' } }))).toEqual(['외관 파손']);
+    expect(row(compare(handover(), null), '바닥 청결').carrier).toBeNull();
+  });
+});
+
+test('누가 할 차례인지 상태와 진행 중인 정정으로 정한다', () => {
+  const one = { approvals: { terminal: approval('terminal'), carrier: null } };
+  const turns = (over: object, active: Parameters<typeof nextStep>[2] = null) => (['terminal', 'carrier', 'monitor'] as const).map((p) => nextStep(p, handover(over), active).turn);
+  expect(turns({})).toEqual(['other', 'me', 'other']);
+  expect(turns({ status: 'CARRIER_CHECKED' })).toEqual(['me', 'me', 'other']);
+  expect(turns({ status: 'PARTIALLY_APPROVED', ...one })).toEqual(['other', 'me', 'other']);
+  expect(turns({ status: 'HANDED_OVER' })).toEqual(['done', 'done', 'done']);
+  expect(turns({ status: 'DISPUTED' })).toEqual(['talk', 'talk', 'talk']);
+  expect(turns({ status: 'DISPUTED', activeCorrectionId: 'H-1:1' })).toEqual(['talk', 'talk', 'talk']); // 목록에서는 누가 제안했는지 모른다
+  expect(turns({ status: 'DISPUTED', activeCorrectionId: 'H-1:1' }, correction())).toEqual(['other', 'me', 'talk']);
+  expect(nextStep('terminal', handover({ status: 'PARTIALLY_APPROVED', ...one }), null).short).toBe('운송사 승인 대기');
+});
+
+test('진행 단계, 신고된 문제, 컨테이너 번호 정리', () => {
+  expect([{}, { carrierCheck }, { carrierCheck, approvals: { terminal: approval('terminal'), carrier: approval('carrier') } }].map((over) => completedSteps(handover(over)))).toEqual([1, 2, 4]);
+  expect(reportedProblems(handover())).toEqual([]);
+  expect(reportedProblems(handover({ terminalCheck: { exteriorDamage: true, doorLockOk: false, sealIntact: false, floorClean: false, notes: '', reportedAt: null } })))
+    .toEqual(['외관 파손', '봉인 훼손', '도어 잠금 이상', '바닥 오염']);
+  expect(normalizeContainerNo(' csqu 305438-3 ')).toBe('CSQU3054383');
 });
 
 test('이력에 이의 제기와 정정 기록을 합친다', () => {

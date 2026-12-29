@@ -256,6 +256,24 @@ describe('관제', () => {
     expect((await get('/api/handovers/H/evidences/verification')).body.items).toMatchObject([
       { disputeId: null, result: 'VERIFIED' }, { disputeId: 'H:1', result: 'MISSING' }]);
   });
+  test('증빙 파일은 그 인계에 등록된 것만, 안전한 형식으로 내보낸다', async () => {
+    const storage = new EvidenceStorage(root);
+    const photo = { ...(await storage.save('TerminalOrgMSP', Buffer.from('photo-view'))), mimeType: 'image/png', fileName: "반출 사진'(1).png" };
+    const html = { ...(await storage.save('CarrierOrgMSP', Buffer.from('<script>'))), mimeType: 'text/html', fileName: 'a.html' };
+    const other = await storage.save('CarrierOrgMSP', Buffer.from('다른 인계'));
+    for (const l of Object.values(ledgers)) l.onEvaluate = (fn) => (fn === 'GetHandover' ? { evidences: [photo] } : [{ evidences: [html] }]);
+    for (const [instance, user] of [['terminal', 'operator01'], ['carrier', 'driver01'], ['monitor', 'auditor01']] as const) {
+      const cookie = await login(instance, user);
+      const file = (hash: string, c = cookie) => fetch(`${urls[instance]}/api/handovers/H/evidences/${hash}`, { headers: { cookie: c } });
+      const ok = await file(photo.sha256Hash);
+      expect([ok.status, ok.headers.get('content-type'), await ok.text()]).toEqual([200, 'image/png', 'photo-view']);
+      expect(ok.headers.get('content-disposition')).toBe(`inline; filename*=UTF-8''${encodeURIComponent('반출 사진')}%27%281%29.png`);
+      const unsafe = await file(html.sha256Hash);
+      expect([unsafe.headers.get('content-type'), unsafe.headers.get('content-disposition')!.split(';')[0]]).toEqual(['application/octet-stream', 'attachment']);
+      expect((await file(other.sha256Hash)).status).toBe(404);
+      expect((await file(photo.sha256Hash, '')).status).toBe(401);
+    }
+  });
 });
 
 test('OpenAPI 명세와 실제 라우트가 인스턴스별로 일치한다', () => {

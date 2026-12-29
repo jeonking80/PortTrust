@@ -1,20 +1,38 @@
-// 인계 상태에 따라 할 수 있는 작업. 한 번에 하나만 보내며, 결과가 확정될 때까지 다른 작업도 잠근다.
+// 지금 할 일. 차례가 온 작업은 바로 펼치고 나머지는 '다른 작업'에 둔다. 한 번에 하나만 보내며, 결과가 확정될 때까지 다른 작업도 잠근다.
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, CheckCheck, CircleCheckBig, CircleX, Hourglass, MessagesSquare, PackagePlus, UserRoundCheck, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { findAbnormalities, normalizeSealNo, payloadHash, type CorrectionRecord, type DisputeRecord, type ResolutionType } from '../../shared/src';
 import type { EvidenceInput, HandoverView, OrgPortal } from './api';
 import { EvidenceUpload } from './EvidenceUpload';
-import { RESOLUTION } from './labels';
-import { availableActions, displayValue, FIELDS, valueAt, type Action } from './rules';
+import { formatContainer, personName, RESOLUTION } from './labels';
+import { availableActions, displayValue, FIELDS, nextStep, reportedProblems, valueAt, type Action, type NextStep } from './rules';
 import { usePortal } from './session';
-import { Choice, Field, Notice, ReportedAt, toReportedAt } from './ui';
+import { Choice, Field, More, Notice, ReportedAt, toReportedAt } from './ui';
 import { useWrite } from './useWrite';
 import { WriteStatus } from './WriteStatus';
 
-const TITLES: Record<Exclude<Action, 'reregister'>, string> = {
+type FormAction = Exclude<Action, 'reregister'>;
+const TITLES: Record<FormAction, string> = {
   cancel: '반출 취소', check: '현장 확인', approve: '업무 승인', dispute: '이의 제기',
-  propose: '정정 제안', decide: '정정 합의·반려', withdraw: '정정 철회',
+  propose: '정정안 제안', decide: '정정안 답변', withdraw: '정정안 철회',
 };
+const HELP: Partial<Record<FormAction, string>> = {
+  cancel: '기사가 현장을 확인하기 전에만 취소할 수 있습니다. 취소하면 되돌릴 수 없습니다.',
+  check: '다시 기록하면 앞서 남긴 확인 내용을 대신합니다.',
+  dispute: '문제가 있으면 사유와 사진을 남겨 주세요. 원래 기록과 승인은 그대로 남고, 양측이 정정안에 동의해야 해결됩니다.',
+  withdraw: '보낸 정정안을 거두어들입니다. 다시 제안할 수 있습니다.',
+};
+const DONE: Record<string, string> = {
+  cancel: '반출을 취소했습니다.', check: '현장 확인을 기록했습니다.', approve: '승인했습니다.', dispute: '이의를 제기했습니다.',
+  propose: '정정안을 보냈습니다.', accept: '정정안에 동의했습니다.', reject: '정정안을 반려했습니다.', withdraw: '정정안을 철회했습니다.',
+};
+const TURN: Record<NextStep['turn'], readonly [string, LucideIcon]> = {
+  me: ['지금 할 일', UserRoundCheck], other: ['상대방 차례', Hourglass], talk: ['협의 중', MessagesSquare], done: ['끝난 인계', CircleCheckBig],
+};
+/** 차례가 오면 누르지 않아도 펼치는 작업 */
+const MAIN: readonly Action[] = ['check', 'approve', 'propose', 'decide'];
+
 type Send = (action: string, path: string, body: object) => void;
 interface FormProps { handover: HandoverView; send: Send }
 
@@ -22,64 +40,96 @@ export function Actions({ org, handover: h, disputes, active, onCommitted }: {
   org: OrgPortal; handover: HandoverView; disputes: DisputeRecord[]; active: CorrectionRecord | null; onCommitted: () => void;
 }) {
   const { session } = usePortal();
-  const [open, setOpen] = useState<Action | null>(null);
-  const write = useWrite(() => { setOpen(null); onCommitted(); });
-  const actions = availableActions(org, h, active);
-  const current = open && actions.includes(open) ? open : null;
-  const send: Send = (action, path, body) => write.submit(action, h.handoverId, path, body);
-  const base = `/handovers/${encodeURIComponent(h.handoverId)}`;
+  const [chosen, setChosen] = useState<Action | null>(null);
+  const [sent, setSent] = useState('');
+  // 처리한 뒤 새 내용을 읽을 때까지는 이미 끝난 작업을 다시 보여주지 않는다.
+  const [doneAt, setDoneAt] = useState<string | null>(null);
+  const write = useWrite(() => { setChosen(null); setDoneAt(h.updatedTxProposalTime); onCommitted(); });
+  const refreshing = doneAt === h.updatedTxProposalTime;
 
-  const forms: Record<Exclude<Action, 'reregister'>, () => ReactNode> = {
-    cancel: () => <ReasonForm button="반출 취소" onSubmit={(reason) => send('cancel', `${base}/cancel`, { reason })} />,
+  const unassigned = org === 'carrier' && session.enrollmentId !== h.assignedDriverId;
+  const actions = refreshing ? [] : availableActions(org, h, active);
+  const main = !unassigned && MAIN.includes(actions[0]) ? actions[0] : null;
+  const current = chosen && actions.includes(chosen) ? chosen : main;
+  const rest = actions.filter((a) => a !== current && a !== 'reregister') as FormAction[];
+  const send: Send = (action, path, body) => { setSent(action); write.submit(action, h.handoverId, path, body); };
+  const base = `/handovers/${encodeURIComponent(h.handoverId)}`;
+  const open = (a: Action | null) => { write.reset(); setChosen(a); };
+
+  const forms: Record<FormAction, () => ReactNode> = {
+    cancel: () => <ReasonForm danger button="반출 취소하기" placeholder="예: 컨테이너를 잘못 선택함" onSubmit={(reason) => send('cancel', `${base}/cancel`, { reason })} />,
     check: () => <CheckForm handover={h} send={send} />,
-    approve: () => <ApproveForm key={h.currentPayloadHash} handover={h} send={send} />,
+    approve: () => <ApproveForm key={h.currentPayloadHash} handover={h} disputes={disputes} send={send} />,
     dispute: () => <DisputeForm handover={h} send={send} />,
     propose: () => <ProposeForm handover={h} disputes={disputes} send={send} />,
-    decide: () => <DecideForm key={active!.correctionId} correction={active!} send={send} />,
-    withdraw: () => <ReasonForm button="정정 철회" onSubmit={(reason) => send('withdraw', `/corrections/${encodeURIComponent(active!.correctionId)}/withdraw`, { reason })} />,
+    decide: () => <DecideForm key={active!.correctionId} handover={h} correction={active!} send={send} />,
+    withdraw: () => <ReasonForm button="철회하기" placeholder="예: 번호를 잘못 적음" onSubmit={(reason) => send('withdraw', `/corrections/${encodeURIComponent(active!.correctionId)}/withdraw`, { reason })} />,
   };
+  const step = nextStep(org, h, active);
+  const [turn, Icon] = TURN[unassigned ? 'other' : step.turn];
+  const secondary = current !== null && current !== main;
+  const others = rest.map((a) => (
+    <button key={a} type="button" disabled={write.locked} onClick={() => open(a)}>{a === 'check' && h.status !== 'REGISTERED' ? '현장 확인 다시 하기' : TITLES[a]}</button>
+  ));
   return (
-    <section className="card actions">
-      <h2>할 수 있는 작업</h2>
-      {org === 'carrier' && session.enrollmentId !== h.assignedDriverId && (
-        <Notice tone="warn">이 인계는 {h.assignedDriverId}에게 배정되었습니다. {session.enrollmentId}(으)로 시도하면 원장이 거부합니다.</Notice>
+    <section className="card todo" aria-label="할 일" data-turn={unassigned ? 'other' : step.turn}>
+      {!refreshing && (secondary ? (
+        <header>
+          <button type="button" className="back" disabled={write.locked} onClick={() => open(null)}><ArrowLeft aria-hidden />돌아가기</button>
+          <h2>{TITLES[current as FormAction]}</h2>{HELP[current as FormAction] && <p>{HELP[current as FormAction]}</p>}
+        </header>
+      ) : (
+        <header>
+          <p className="turn"><Icon aria-hidden />{turn}</p>
+          <h2>{unassigned ? '다른 기사에게 배정된 인계입니다' : step.title}</h2>
+          {!unassigned && <p>{step.detail}</p>}
+        </header>
+      ))}
+      {unassigned && <Notice tone="warn">{personName(h.assignedDriverId)}에게 배정되었습니다. {personName(session.enrollmentId)} 계정으로 시도하면 원장이 거부합니다.</Notice>}
+      {current && <fieldset disabled={write.locked}>{forms[current as FormAction]()}</fieldset>}
+      {actions.includes('reregister') && (
+        <Link className="button primary big" to={`/terminal/new?${new URLSearchParams({ supersedes: h.handoverId, containerNo: h.containerNo })}`}><PackagePlus aria-hidden />다시 등록</Link>
       )}
-      {!actions.length && <p>지금 이 상태에서 할 수 있는 작업이 없습니다.</p>}
-      <div className="toolbar">
-        {actions.map((a) => (a === 'reregister'
-          ? <Link key={a} className="button" to={`/terminal/new?${new URLSearchParams({ supersedes: h.handoverId, containerNo: h.containerNo })}`}>다시 등록</Link>
-          : <button key={a} type="button" aria-expanded={current === a} disabled={write.locked}
-              onClick={() => { write.reset(); setOpen(current === a ? null : a); }}>{TITLES[a]}</button>))}
-      </div>
-      {current && current !== 'reregister' && <fieldset disabled={write.locked}>{forms[current]()}</fieldset>}
-      <WriteStatus write={write} />
+      <WriteStatus write={write} done={DONE[sent]} />
+      {!secondary && rest.length > 0 && (unassigned
+        ? <More summary="권한 검사 직접 확인하기 (시연용)"><footer>{others}</footer></More>
+        : <footer>{main && <span>다른 작업</span>}{others}</footer>)}
     </section>
   );
 }
 
-function ReasonForm({ button, onSubmit }: { button: string; onSubmit: (reason: string) => void }) {
+function ReasonForm({ button, placeholder, danger, onSubmit }: { button: string; placeholder: string; danger?: boolean; onSubmit: (reason: string) => void }) {
   const [reason, setReason] = useState('');
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit(reason); }}>
-      <Reason value={reason} onChange={setReason} />
-      <button type="submit" className="primary" disabled={!reason.trim()}>{button}</button>
+      <Reason placeholder={placeholder} value={reason} onChange={setReason} />
+      <button type="submit" className={danger ? 'danger big' : 'primary big'} disabled={!reason.trim()}>{button}</button>
     </form>
   );
 }
-const Reason = ({ label = '사유', value, onChange }: { label?: string; value: string; onChange: (v: string) => void }) => (
-  <Field label={label}><textarea maxLength={500} value={value} onChange={(e) => onChange(e.target.value)} /></Field>
+const Reason = ({ label = '사유', placeholder, value, onChange }: { label?: string; placeholder?: string; value: string; onChange: (v: string) => void }) => (
+  <Field label={label}><textarea maxLength={500} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} /></Field>
 );
 
 /** 화면에서 확인한 내용의 해시를 보낸다. 내용이 바뀌면 이 폼이 새로 만들어져 확인 표시가 풀린다. */
-function ApproveForm({ handover, send }: FormProps) {
+function ApproveForm({ handover: h, disputes, send }: FormProps & { disputes: DisputeRecord[] }) {
   const [confirmed, setConfirmed] = useState(false);
-  const hash = payloadHash(handover);
-  if (hash !== handover.currentPayloadHash) return <Notice tone="bad">화면 내용으로 계산한 해시가 원장과 달라 승인할 수 없습니다.</Notice>;
+  const hash = payloadHash(h);
+  if (hash !== h.currentPayloadHash) return <Notice tone="bad">화면에 보이는 내용이 원장의 기록과 달라 승인할 수 없습니다. 관제 담당자에게 알려 주세요.</Notice>;
+  const problems = reportedProblems(h);
+  const notes = [h.terminalCheck.notes, h.carrierCheck?.notes].filter(Boolean).length;
+  const photos = h.evidences.length + disputes.reduce((sum, d) => sum + d.evidences.length, 0);
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send('approve', `/handovers/${encodeURIComponent(handover.handoverId)}/approve`, { expectedPayloadHash: hash }); }}>
+    <form onSubmit={(e) => { e.preventDefault(); send('approve', `/handovers/${encodeURIComponent(h.handoverId)}/approve`, { expectedPayloadHash: hash }); }}>
+      <dl className="summary">
+        <dt>컨테이너</dt><dd>{formatContainer(h.containerNo)}</dd>
+        <dt>봉인번호</dt><dd>{h.sealNo}{h.carrierCheck?.sealMatched && <span className="same"><CheckCheck aria-hidden />양측 일치</span>}</dd>
+        <dt>상태</dt><dd>{problems.length ? <span className="error">터미널 신고: {problems.join(', ')}</span> : '이상 없음'}</dd>
+        <dt>사진·특이사항</dt><dd>사진 {photos}장{notes > 0 && `, 특이사항 ${notes}건`}</dd>
+      </dl>
       <label className="confirm"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-        아래 인계 내용과 증빙을 확인했으며, 이 내용대로 인계하는 데 동의합니다.</label>
-      <button type="submit" className="primary" disabled={!confirmed}>승인</button>
+        <span>인계 내용과 사진을 확인했으며, 이 내용대로 인계하는 데 동의합니다.</span></label>
+      <button type="submit" className="primary big" disabled={!confirmed}>승인하기</button>
     </form>
   );
 }
@@ -114,28 +164,29 @@ function CheckForm({ handover: h, send }: FormProps) {
   };
   return (
     <form onSubmit={onSubmit}>
-      <Field label="실제로 본 봉인번호" hint={`등록된 봉인번호: ${h.sealNo}. 봉인이 없거나 읽을 수 없으면 비워 두세요.`}>
-        <input maxLength={64} value={sealNo} onChange={(e) => setSealNo(e.target.value)} />
+      <p className="expected">등록된 봉인번호 <strong>{h.sealNo}</strong></p>
+      <Field label="실제로 본 봉인번호" hint={!check.observedSealNo ? '봉인이 없거나 읽을 수 없으면 비워 두세요.'
+        : check.observedSealNo === h.sealNo ? <span className="same"><CheckCheck aria-hidden />등록된 번호와 같습니다.</span> : <span className="error"><CircleX aria-hidden />등록된 번호와 다릅니다.</span>}>
+        <input maxLength={64} autoComplete="off" autoCapitalize="characters" value={sealNo} onChange={(e) => setSealNo(e.target.value)} />
       </Field>
-      <div className="columns">
-        <Choice legend="봉인 상태" name="seal" options={[['yes', '온전'], ['no', '훼손']]} value={seal} onChange={setSeal} />
-        <Choice<Damage> legend="외관 파손" name="damage" value={damage} onChange={setDamage} options={[
-          ['none', '없음'], ...(h.terminalCheck.exteriorDamage ? [['known', '터미널이 신고한 파손만 있음'] as const] : []), ['new', '신고되지 않은 파손이 있음'],
-        ]} />
-        <Choice legend="도어 잠금" name="door" options={[['yes', '정상'], ['no', '이상']]} value={door} onChange={setDoor} />
-      </div>
-      <ReportedAt value={reportedAt} onChange={setReportedAt} />
+      <Choice legend="봉인 상태" name="seal" options={[['yes', '온전', 'good'], ['no', '훼손', 'bad']]} value={seal} onChange={setSeal} />
+      <Choice<Damage> legend="외관 파손" name="damage" value={damage} onChange={setDamage} options={[
+        ['none', '없음', 'good'], ...(h.terminalCheck.exteriorDamage ? [['known', '터미널이 신고한 파손만 있음', 'good'] as const] : []), ['new', '신고되지 않은 파손이 있음', 'bad'],
+      ]} />
+      <Choice legend="도어 잠금" name="door" options={[['yes', '정상', 'good'], ['no', '이상', 'bad']]} value={door} onChange={setDoor} />
       {abnormal.length > 0 ? (
         <>
-          <Notice tone="warn"><strong>이상 항목: {abnormal.join(', ')}</strong><br />현장 확인 대신 이의 제기로 기록합니다. 사유와 증빙이 필요합니다.</Notice>
-          <Reason label="이의 제기 사유" value={reason} onChange={setReason} />
+          <Notice tone="warn"><strong>이상 항목: {abnormal.join(', ')}</strong><br />그대로 인수하지 않고 이의 제기로 기록합니다. 사유와 사진을 남겨 주세요.</Notice>
+          <Reason label="이의 제기 사유" placeholder="무엇이 어떻게 다른지 적어 주세요." value={reason} onChange={setReason} />
         </>
-      ) : (
-        <Field label="특이사항 (선택)"><textarea maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-      )}
-      <EvidenceUpload label={abnormal.length ? '분쟁 증빙 (1건 이상)' : '인수 증빙 (선택)'} value={evidences} onChange={setEvidences} />
-      <button type="submit" className="primary" disabled={!answered || (abnormal.length > 0 && (!reason.trim() || !evidences.length))}>
-        {abnormal.length ? '이의 제기' : '현장 확인 기록'}
+      ) : null}
+      <EvidenceUpload label="사진 추가" hint={abnormal.length ? '이상한 부분이 보이게 1장 이상' : '선택 사항입니다'} value={evidences} onChange={setEvidences} />
+      <More summary="추가 정보 입력 (선택)">
+        {!abnormal.length && <Field label="특이사항" optional><textarea maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>}
+        <ReportedAt value={reportedAt} onChange={setReportedAt} />
+      </More>
+      <button type="submit" className={abnormal.length ? 'danger big' : 'primary big'} disabled={!answered || (abnormal.length > 0 && (!reason.trim() || !evidences.length))}>
+        {abnormal.length ? '이의 제기하기' : '현장 확인 완료'}
       </button>
     </form>
   );
@@ -146,10 +197,9 @@ function DisputeForm({ handover, send }: FormProps) {
   const [evidences, setEvidences] = useState<EvidenceInput[]>([]);
   return (
     <form onSubmit={(e) => { e.preventDefault(); send('dispute', `/handovers/${encodeURIComponent(handover.handoverId)}/disputes`, { reason, evidences }); }}>
-      <p>원본 내용과 승인 기록은 그대로 남고, 양측이 정정에 합의해야 해소됩니다.</p>
-      <Reason value={reason} onChange={setReason} />
-      <EvidenceUpload label="분쟁 증빙 (1건 이상)" value={evidences} onChange={setEvidences} />
-      <button type="submit" className="primary" disabled={!reason.trim() || !evidences.length}>이의 제기</button>
+      <Reason placeholder="무엇이 어떻게 다른지 적어 주세요." value={reason} onChange={setReason} />
+      <EvidenceUpload label="사진 추가" hint="근거가 되는 사진 1장 이상" value={evidences} onChange={setEvidences} />
+      <button type="submit" className="danger big" disabled={!reason.trim() || !evidences.length}>이의 제기하기</button>
     </form>
   );
 }
@@ -174,13 +224,13 @@ function ProposeForm({ handover: h, disputes, send }: FormProps & { disputes: Di
         resolutionType: type, reason, proposedChanges: { summary, adjustedFields: adjusted }, ...(evidenceHash && { evidenceHash }),
       });
     }}>
-      <Choice<ResolutionType> legend="해소 방법" name="resolution" value={type} onChange={setType} options={[
-        ...(canConfirm ? [['CONFIRM_HANDOVER', `${RESOLUTION.CONFIRM_HANDOVER}: 인계 완료로 되돌리고 정정값을 함께 표시`] as const] : []),
-        ['CANCEL_BY_AGREEMENT', `${RESOLUTION.CANCEL_BY_AGREEMENT}: 인계를 취소하고 필요하면 다시 등록`],
+      <Choice<ResolutionType> legend="해결 방법" name="resolution" value={type} onChange={setType} options={[
+        ...(canConfirm ? [['CONFIRM_HANDOVER', '인계는 유지하고 틀린 값만 바로잡기'] as const] : []),
+        ['CANCEL_BY_AGREEMENT', '이 인계를 취소하기 (필요하면 다시 등록)'],
       ]} />
-      <Reason value={reason} onChange={setReason} />
-      <Field label="정정 내용 요약"><textarea maxLength={1000} value={summary} onChange={(e) => setSummary(e.target.value)} /></Field>
-      <Field label="바로잡을 항목 추가 (선택)">
+      <Reason placeholder="예: 현장에서 다시 확인함" value={reason} onChange={setReason} />
+      <Field label="정정 내용 요약"><textarea maxLength={1000} placeholder="예: 봉인번호 끝자리 정정" value={summary} onChange={(e) => setSummary(e.target.value)} /></Field>
+      <Field label="바로잡을 항목 추가" optional>
         <select value="" onChange={(e) => {
           const field = FIELDS.find((f) => f.key === e.target.value)!;
           const value = valueAt(h, field.key);
@@ -204,28 +254,41 @@ function ProposeForm({ handover: h, disputes, send }: FormProps & { disputes: Di
           </div>
         );
       })}
-      <Field label="근거 증빙 (선택)">
+      <Field label="근거 사진" optional>
         <select value={evidenceHash} onChange={(e) => setEvidenceHash(e.target.value)}>
           <option value="">선택 안 함</option>
-          {evidences.map((e) => <option key={`${e.stage}/${e.evidenceId}`} value={e.sha256Hash}>{e.fileName} ({e.sha256Hash.slice(0, 12)}…)</option>)}
+          {evidences.map((e) => <option key={`${e.stage}/${e.evidenceId}`} value={e.sha256Hash}>{e.fileName}</option>)}
         </select>
       </Field>
-      <button type="submit" className="primary" disabled={!reason.trim() || !summary.trim()}>제안</button>
+      <button type="submit" className="primary big" disabled={!reason.trim() || !summary.trim()}>정정안 보내기</button>
     </form>
   );
 }
 
-function DecideForm({ correction: c, send }: { correction: CorrectionRecord; send: Send }) {
+function DecideForm({ handover: h, correction: c, send }: FormProps & { correction: CorrectionRecord }) {
+  const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const path = `/corrections/${encodeURIComponent(c.correctionId)}`;
   return (
-    <form onSubmit={(e) => e.preventDefault()}>
-      <p>{c.proposedBy.enrollmentId}의 제안: <strong>{RESOLUTION[c.resolutionType]}</strong> — {c.proposedChanges.summary}. 바로잡을 항목은 아래 정정 기록에서 확인하세요.</p>
-      <Reason label="의견 (반려할 때는 필수)" value={reason} onChange={setReason} />
-      <div className="toolbar">
-        <button type="button" className="primary" onClick={() => send('accept', `${path}/approve`, { reason })}>합의</button>
-        <button type="button" disabled={!reason.trim()} onClick={() => send('reject', `${path}/reject`, { reason })}>반려</button>
+    <form onSubmit={(e) => { e.preventDefault(); if (rejecting) send('reject', `${path}/reject`, { reason }); else send('accept', `${path}/approve`, { reason: '' }); }}>
+      <dl className="summary">
+        <dt>제안한 사람</dt><dd>{personName(c.proposedBy.enrollmentId)}</dd>
+        <dt>해결 방법</dt><dd>{RESOLUTION[c.resolutionType]}</dd>
+        <dt>사유</dt><dd>{c.reason}</dd>
+        <dt>내용</dt><dd>{c.proposedChanges.summary}</dd>
+        {Object.entries(c.proposedChanges.adjustedFields).map(([key, value]) => {
+          const field = FIELDS.find((f) => f.key === key);
+          return <Change key={key} label={field?.label ?? key} from={displayValue(field, valueAt(h, key))} to={displayValue(field, value)} />;
+        })}
+      </dl>
+      {rejecting && <Reason label="반려 사유" placeholder="동의하지 않는 이유를 적어 주세요." value={reason} onChange={setReason} />}
+      <div className="pair">
+        {rejecting
+          ? <><button type="submit" className="danger big" disabled={!reason.trim()}>반려하기</button><button type="button" className="big" onClick={() => setRejecting(false)}>취소</button></>
+          : <><button type="submit" className="primary big">동의하기</button><button type="button" className="big" onClick={() => setRejecting(true)}>반려</button></>}
       </div>
     </form>
   );
 }
+const Change = ({ label, from, to }: { label: string; from: string; to: string }) =>
+  <><dt>{label}</dt><dd><s>{from}</s> → <strong>{to}</strong></dd></>;

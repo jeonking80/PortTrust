@@ -24,8 +24,15 @@ export interface Query<T> {
 
 /** 경로가 바뀌거나 reload하면 다시 읽고, intervalMs가 있으면 주기적으로 갱신한다. */
 export function useQuery<T>(path: string, intervalMs = 0): Query<T> {
-  const { portal, expire } = usePortal();
-  const [state, setState] = useState<{ path: string; data?: T; error?: ApiFailure; peer: string | null }>({ path, peer: null });
+  const { portal } = usePortal();
+  const load = useCallback((signal: AbortSignal) => call<T>(portal, 'GET', path, { signal }), [portal, path]);
+  return useLoad(path, load, intervalMs);
+}
+
+/** 조회 하나 이상을 묶어 읽는다. 하나라도 실패하면 전체를 실패로 본다. load는 key가 같으면 같은 함수여야 한다. */
+export function useLoad<T>(key: string, load: (signal: AbortSignal) => Promise<{ data: T; peer: string | null }>, intervalMs = 0): Query<T> {
+  const { expire } = usePortal();
+  const [state, setState] = useState<{ key: string; data?: T; error?: ApiFailure; peer: string | null }>({ key, peer: null });
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -33,22 +40,22 @@ export function useQuery<T>(path: string, intervalMs = 0): Query<T> {
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
+    const run = async () => {
       try {
-        const { data, peer } = await call<T>(portal, 'GET', path, { signal });
+        const { data, peer } = await load(signal);
         if (signal.aborted) return;
-        setState({ path, data, peer });
+        setState({ key, data, peer });
       } catch (error) {
         if (signal.aborted) return;
         if (isExpired(error)) return expire();
-        setState((s) => ({ ...(s.path === path ? s : { peer: null }), path, error: error as ApiFailure }));
+        setState((s) => ({ ...(s.key === key ? s : { peer: null }), key, error: error as ApiFailure }));
       }
-      if (intervalMs) timer = setTimeout(load, intervalMs);
+      if (intervalMs) timer = setTimeout(run, intervalMs);
     };
-    void load();
+    void run();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [portal, path, intervalMs, version, expire]);
+  }, [key, load, intervalMs, version, expire]);
 
-  // 경로가 막 바뀐 순간에 이전 경로의 데이터를 보여주지 않는다.
-  return state.path === path ? { ...state, reload } : { peer: null, reload };
+  // key가 막 바뀐 순간에 이전 데이터를 보여주지 않는다.
+  return state.key === key ? { data: state.data, error: state.error, peer: state.peer, reload } : { peer: null, reload };
 }

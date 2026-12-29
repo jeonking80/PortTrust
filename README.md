@@ -8,6 +8,10 @@
 
 [설명이 있는 전체 영상 보기(mp4)](docs/demo/porttrust-demo.mp4) · 위 그림은 같은 영상의 6배속입니다. 로컬 네트워크를 스크립트로 조작한 녹화이며, 컨테이너 번호·회사·계정·사진은 모두 가상입니다.
 
+| 터미널: 할 일과 양측 비교를 한 화면에 | 운송 기사: 휴대폰 화면 | 관제: 양측 원장 비교 |
+| :---: | :---: | :---: |
+| <img src="docs/screens/approve.png" alt="터미널 담당자의 승인 화면" width="440"> | <img src="docs/screens/phone-check.png" alt="운송 기사의 현장 확인 화면" width="180"> | <img src="docs/screens/monitor.png" alt="관제 대시보드" width="440"> |
+
 ## 해결하려는 문제
 
 컨테이너가 터미널에서 운송사로 넘어가는 순간 책임도 넘어갑니다. 파손이나 봉인 훼손으로 다툴 때 기록이 한쪽 회사의 DB에만 있으면, 그 회사가 기록을 고치지 않았다는 것을 상대에게 보이기 어렵습니다.
@@ -78,7 +82,7 @@ stateDiagram-v2
 | **중복 배차 차단** | 컨테이너마다 잠금 키를 두어, 동시에 등록하면 Fabric의 MVCC 검증이 한 건만 남깁니다. | [ledger.ts](chaincode/src/ledger.ts) |
 | **모르는 결과의 처리** | 제출 뒤 응답을 잃으면 실패로 단정하지 않고 `202`로 답하며, 거래 ID로 원장을 확인해 확정합니다. 다시 보내도 새 거래를 만들지 않습니다. | [transactions.ts](backend/src/transactions.ts), [reconciler.ts](backend/src/reconciler.ts) |
 | **원장 독립 비교** | 관제가 양쪽 Peer에 각각 직접 물어 블록 해시와 `COMMIT_HASH`를 비교합니다. 한쪽이 응답하지 않으면 정상으로 표시하지 않습니다. | [monitor.ts](backend/src/monitor.ts) |
-| **증빙 무결성** | 파일을 해시 이름으로 한 번만 쓰고 원장의 해시와 대조해 정상·변조·유실을 구분합니다. 변조된 파일은 덮어쓰지 않습니다. | [evidence.ts](backend/src/evidence.ts) |
+| **증빙 무결성** | 파일을 해시 이름으로 한 번만 쓰고 원장의 해시와 대조해 정상·변조·유실을 구분합니다. 변조된 파일은 덮어쓰지 않고, 해시가 맞는 사진만 화면에 내보냅니다. | [evidence.ts](backend/src/evidence.ts) |
 
 ## 실행
 
@@ -135,7 +139,7 @@ git clone -c core.autocrlf=false https://github.com/jeonking80/PortTrust.git && 
 | 6 | 양측 원장 비교 | 블록 52개 전부 일치. 원장 분기는 모의 응답으로 확인 | [상태](docs/evidence/gate-4/6a-matched.json) · [화면](docs/evidence/gate-4/6b-dashboard-unavailable.png) |
 | 7 | 정정 제안과 합의 | 자기 승인·중복 제안 차단, 원본 불변 | [완료 유지](docs/evidence/gate-4/7a-confirm-handover.json) · [합의 취소](docs/evidence/gate-4/7b-cancel-by-agreement.json) |
 
-단위·화면 테스트는 234건입니다(공용 23, 체인코드 78, API 91, 화면 42).
+단위·화면 테스트는 243건입니다(공용 23, 체인코드 78, API 93, 화면 49).
 
 **장애 시험이 찾아낸 결함:** 한쪽 Peer만 재시작하면 진행 중이던 인계의 승인이 계속 실패했습니다. 켜져 있던 Peer는 캐시에서, 재시작한 Peer는 CouchDB에서 상태를 읽어 JSON 키 순서가 달랐고, 그래서 보증 결과의 바이트가 어긋났습니다. 원장에 쓰는 값을 정규화해 고쳤습니다([과정](docs/stage-4.md#이-단계에서-찾아-고친-결함)).
 

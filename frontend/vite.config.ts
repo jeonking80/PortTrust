@@ -9,6 +9,8 @@ const proxy = Object.fromEntries(Object.entries({ terminal: 4001, carrier: 4002,
 
 export default defineConfig({
   plugins: [react()],
+  // 작은 글꼴 파일이 data: 주소로 묶이면 보안 정책(font-src 'self')에 막힌다.
+  build: { assetsInlineLimit: 0 },
   server: { host: '127.0.0.1', port: 4000, strictPort: true, proxy },
   test: { environment: 'jsdom', include: ['test/**/*.test.{ts,tsx}'], restoreMocks: true },
 });

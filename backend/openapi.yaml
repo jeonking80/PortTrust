@@ -184,6 +184,20 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/evidences/{sha256Hash}:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 증빙 파일 내용(이의 제기 증빙 포함)
+      description: 파일의 해시가 원장과 같을 때만 내용을 돌려준다. 변조되었으면 500 EVIDENCE_CORRUPTED_ON_DISK, 파일이 없으면 404 EVIDENCE_MISSING이다.
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+        - { name: sha256Hash, in: path, required: true, schema: { $ref: '#/components/schemas/Sha256' } }
+      responses:
+        '200': { description: 성공, content: { image/jpeg: {}, image/png: {}, image/webp: {}, application/pdf: {} } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /api/handovers/{handoverId}/carrier-check:
     post:
       x-instances: [terminal, carrier]

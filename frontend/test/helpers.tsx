@@ -44,7 +44,7 @@ export interface Sent { method: string; path: string; body: any; requestId: stri
 type Reply = [status: number, body: unknown] | 'network-error' | Promise<[number, unknown]>;
 export const apiError = (status: number, code: string): Reply => [status, { error: { code, message: `${code} 설명` } }];
 
-/** 경로별 응답을 정해 화면을 연다. 정하지 않은 조회는 빈 목록으로 답한다. */
+/** 경로별 응답을 정해 화면을 연다. 정하지 않은 조회는 빈 목록(인계 목록은 빈 쪽)으로 답한다. */
 export function open(route: string, replies: Record<string, (sent: Sent) => Reply>, user = 'term_op_01') {
   const sent: Sent[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -56,11 +56,13 @@ export function open(route: string, replies: Record<string, (sent: Sent) => Repl
     sent.push(request);
     const key = `${request.method} ${url}`;
     const reply = await (replies[key]?.(request)
-      ?? (url.endsWith('/auth/me') ? [200, { userId: 'user', enrollmentId: user }] : request.method === 'GET' ? [200, []] : [500, null]));
+      ?? (url.endsWith('/auth/me') ? [200, { userId: 'user', enrollmentId: user }] : request.method !== 'GET' ? [500, null]
+        : [200, url.includes('/handovers?') ? { items: [], nextBookmark: null } : []]));
     if (reply === 'network-error') throw new TypeError('Failed to fetch');
     const [status, body] = reply as [number, unknown];
     return typeof body === 'string' ? new Response(body, { status }) : new Response(status === 204 ? null : JSON.stringify(body), { status });
   });
+  Object.assign(URL, { createObjectURL: () => 'blob:preview', revokeObjectURL: () => {} }); // jsdom에는 없다
   const view = render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>);
-  return { ...view, sent, writes: () => sent.filter((s) => s.requestId) };
+  return { ...view, sent, replies, writes: () => sent.filter((s) => s.requestId) };
 }
