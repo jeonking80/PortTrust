@@ -1,0 +1,41 @@
+Test Suites: 1 passed, 1 total
+Tests:       23 passed, 23 total
+Snapshots:   0 total
+Time:        1.018 s
+Ran all test suites.
+Test Suites: 1 passed, 1 total
+Tests:       78 passed, 78 total
+Snapshots:   0 total
+Time:        1.184 s, estimated 2 s
+Ran all test suites.
+
+  dist/index.js  41.7kb
+
+⚡ Done in 7ms
+[확인] 체인코드 빌드 완료: chaincode/dist/index.js
+
+ RUN  v5.1.2 frontend
+
+
+ Test Files  2 passed (2)
+      Tests  33 passed (33)
+   Start at  01:49:52
+   Duration  10.79s (tests 88%, environment 6%, transform 3%, import 2%)
+
+[확인] Fabric CA 3기 기동, 계정 발급 완료
+[확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
+[확인] 체인코드 porttrust 1.0 배포(순번 1), 보증 정책 AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')
+[확인] API 3기 기동: api-terminal :4001, api-carrier :4002, api-monitor :4003
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+[확인] 웹 화면 기동: http://localhost:4000
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+[확인] 세션 쿠키는 자기 포털 경로에만 전달되고, 내부 경로는 밖에서 부를 수 없음
+[확인] 등록 → 현장 확인, 배정되지 않은 기사로 전환해 승인하면 원장이 거부(UNASSIGNED_DRIVER)
+[확인] 현장 이상은 이의 제기로 직행, 합의 취소 후 원본을 참조해 다시 등록
+[확인] 승인 응답을 잃어도 같은 요청 번호로 결과를 받고, 양측 승인으로 인계 완료
+[확인] 정정 철회 후 다시 제안해 합의, 원본과 합의 정정값을 나란히 표시
+[확인] 관제: 업무 승인과 기술 검증 분리 표시, 증빙 2건 일치, 이력 9건(응답을 잃은 승인도 1건)
+[확인] 운송사 Peer·API 중단 시 DOWN/UNAVAILABLE과 집계 누락을 표시하고, 복구 후 MATCHED와 재로그인
+[확인] 브라우저 콘솔과 보안 정책(CSP) 오류 없음
+[통과] Gate 3
+[확인] 네트워크와 원장을 삭제했습니다.

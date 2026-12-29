@@ -1,23 +1,23 @@
 Test Suites: 1 passed, 1 total
 Tests:       23 passed, 23 total
 Snapshots:   0 total
-Time:        0.998 s, estimated 1 s
+Time:        1.043 s
 Ran all test suites.
 Test Suites: 1 passed, 1 total
 Tests:       78 passed, 78 total
 Snapshots:   0 total
-Time:        1.194 s
+Time:        1.238 s
 Ran all test suites.
 
   dist/index.js  41.7kb
 
-⚡ Done in 6ms
+⚡ Done in 7ms
 [확인] 체인코드 빌드 완료: chaincode/dist/index.js
 
 Test Suites: 5 passed, 5 total
-Tests:       89 passed, 89 total
+Tests:       91 passed, 91 total
 Snapshots:   0 total
-Time:        3.539 s
+Time:        3.588 s, estimated 5 s
 Ran all test suites.
 [확인] Fabric CA 3기 기동, 계정 발급 완료
 [확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
@@ -26,7 +26,7 @@ Ran all test suites.
 시연용 계정은 network/demo-accounts.txt 에 있습니다.
 [확인] 조직별 개인키·DB·내부 토큰 분리, 다른 조직 증빙과 키 폴더는 쓰기 불가
 [확인] 정상 인계 완료, 같은 요청은 같은 결과, 미배정 기사 403, 동시 승인은 1건만 커밋(다른 쪽 409 INVALID_MVCC)
-[확인] 관제: MATCHED, COMMIT_HASH 922252691fa80e66…, 거래 보증 기관 2곳, 양 조직 요청 집계
+[확인] 관제: MATCHED, COMMIT_HASH d8b84ba8d5df561e…, 거래 보증 기관 2곳, 양 조직 요청 집계
 [확인] 증빙 VERIFIED → MISMATCH(덮어쓰기 차단) → MISSING → 재업로드 후 VERIFIED
 [확인] peer0.carrier 중단: 관제 DOWN/UNAVAILABLE, 등록 503, 한쪽 API만 멈춰도 집계 유지 → 복구 후 MATCHED, 등록 COMMITTED
 [실측] Orderer 재시작 직후 응답: 202 UNKNOWN → 503 FAILED_SUBMIT → 200 COMMITTED
