@@ -26,11 +26,25 @@ use_npm_cafile() {
   export NPM_CAFILE NPM_CONFIG_CAFILE="$NPM_CAFILE"
 }
 
-# 비밀값은 처음 한 번 무작위로 만들고 커밋하지 않는다.
-ensure_env() {
-  [ -f "$NET/.env" ] || (umask 077; printf 'CA_ADMIN_PASSWORD=%s\nCOUCHDB_PASSWORD=%s\n' \
-    "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > "$NET/.env")
-}
+# 비밀값은 처음 한 번 무작위로 만들고 커밋하지 않는다. 이전 단계에서 만든 파일에는 없는 값만 더한다.
+ACCOUNTS_FILE="$NET/demo-accounts.txt"
+ensure_env() (
+  umask 077
+  touch "$NET/.env"
+  for name in CA_ADMIN_PASSWORD COUCHDB_PASSWORD INTERNAL_TOKEN_TERMINAL INTERNAL_TOKEN_CARRIER; do
+    grep -q "^$name=" "$NET/.env" || echo "$name=$(openssl rand -hex 16)" >> "$NET/.env"
+  done
+  # API에는 해시만 전달하고, 시연용 비밀번호 원문은 사용자가 볼 수 있게 별도 파일에 둔다.
+  for entry in api-terminal:operator01 api-carrier:driver01 api-carrier:driver02 api-monitor:auditor01; do
+    user="${entry#*:}"; name="PASSWORD_HASH_${user^^}"
+    grep -q "^$name=" "$NET/.env" && continue
+    password="$(openssl rand -hex 8)"
+    hash="$(PASSWORD="$password" node -e 'const c = require("crypto"), s = c.randomBytes(16);
+      console.log(s.toString("hex") + ":" + c.scryptSync(process.env.PASSWORD, s, 32).toString("hex"))')"
+    echo "$name=$hash" >> "$NET/.env"
+    echo "${entry%%:*} $user $password" >> "$ACCOUNTS_FILE"
+  done
+)
 
 compose() {
   local sock="${DOCKER_HOST:-unix:///var/run/docker.sock}"
@@ -69,6 +83,20 @@ ORDERER=(-o localhost:7050 --ordererTLSHostnameOverride orderer.porttrust --tls 
 wait_orderer() {
   retry 60 as_org terminal peer channel fetch newest "$NET/channel-artifacts/newest.block" -c "$CHANNEL" "${ORDERER[@]}" \
     || die "Orderer가 준비되지 않았습니다."
+}
+
+# 양측 Peer가 체인코드의 보증 조합을 찾을 수 있을 때까지 기다린다. 배포나 재시작 직후에는 상대 Peer의
+# 체인코드 정보가 아직 전파되지 않아 "no peer combination can satisfy the endorsement policy"로 거부된다.
+wait_endorsers() { # 체인코드 이름
+  local entry org msp port base
+  for entry in terminal:TerminalOrgMSP:7051 carrier:CarrierOrgMSP:9051; do
+    IFS=: read -r org msp port <<<"$entry"
+    base="$ORGS/peerOrganizations/$org"
+    retry 60 discover --peerTLSCA "$base/peers/peer0.$org/tls/ca.crt" --MSP "$msp" \
+      --userKey "$(echo "$base/users/${org}_admin/msp/keystore/"*)" --userCert "$(echo "$base/users/${org}_admin/msp/signcerts/"*)" \
+      endorsers --channel "$CHANNEL" --server "localhost:$port" --chaincode "$1" \
+      || die "peer0.$org가 $1 체인코드의 보증 Peer를 찾지 못했습니다. 체인코드가 배포되어 있는지 확인하세요."
+  done
 }
 
 # Peer가 체인코드 이미지를 빌드하며 남기는 중간 컨테이너 목록.

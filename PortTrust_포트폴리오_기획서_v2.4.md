@@ -312,6 +312,7 @@
         |
         v
 3. submitted = await endorsedTx.submit()
+        |--- [Orderer의 확정 거부: 미접수]                          -> "FAILED_SUBMIT" (HTTP 503)
         |--- [submit 자체 타임아웃/연결 유실: Orderer 도달 여부 불명]
         |           -> 절대 자동 재제출 금지!
         |           -> { status: "UNKNOWN" } 저장 -> 운영 중 리콘실러 큐 등록 -> HTTP 202
@@ -354,6 +355,7 @@
   - 도메인·동결·잠금·멱등 충돌 (`HANDOVER_ALREADY_EXISTS`, `SUPERSEDE_NOT_ALLOWED`, `EVIDENCE_ID_CONFLICT`, `CONTAINER_ALREADY_ACTIVE`, `PAYLOAD_FROZEN`, `CARRIER_CHECK_REQUIRED`, `PAYLOAD_HASH_MISMATCH`, `CANCEL_NOT_ALLOWED_AFTER_CHECK`, `ALREADY_APPROVED_BY_ORG`, `ALREADY_DISPUTED`, `ACTIVE_CORRECTION_EXISTS`, `CHECK_ABNORMAL_USE_DISPUTE`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_CONFLICT`) → **HTTP `409 Conflict`**
   - 커밋 검증 단계 `ENDORSEMENT_POLICY_FAILURE` (Code `10`) 및 기타 커밋 검증 실패 → **HTTP `422 Unprocessable Entity`** (`status: "INVALID_ENDORSEMENT_POLICY"` / `"INVALID_OTHER"`)
   - 보증 단계 Peer 연결 불가·보증 수집 실패 (`FAILED_ENDORSEMENT`, 원장 미커밋) → **HTTP `503 Service Unavailable`**
+  - Orderer의 확정 거부 (`ORDERER_REJECTED`, `status: "FAILED_SUBMIT"`, 원장 미커밋) → **HTTP `503 Service Unavailable`**
   - 체인코드의 예기치 못한 예외 (`CHAINCODE_ERROR`, 원장 미커밋) → **HTTP `500 Internal Server Error`** (보증 단계에서 발생하면 요청 상태는 `FAILED_ENDORSEMENT`로 저장)
   - Submit 미확인(`UNKNOWN`) / Commit 대기(`PENDING`) → **HTTP `202 Accepted`** (`requestId`, `txId`, `status` 반환)
   - 증빙 디스크 변조 감지 → **HTTP `500`** (`EVIDENCE_CORRUPTED_ON_DISK`); 검증 API의 `VERIFIED` / `MISMATCH` / `MISSING`은 각각 별도 상태 코드 필드로 응답
@@ -453,7 +455,7 @@
 | **`@hyperledger/fabric-gateway`** | **`1.13.0`** (`--save-exact`) | `package-lock.json` 커밋 |
 | **Node.js 런타임 & API 베이스 이미지** | **`node:22.24.0-alpine`** *(Stage 0a 실측 확정, 2026-12-28)* | `@hyperledger/fabric-gateway` `1.13.0`의 `engines.node: ">=22.12.0"` 충족; 이 이미지 안에서 Gateway 거래 커밋 확인. 체인코드 런타임은 별도로 `fabric-nodeenv:2.5.8`에 내장된 Node `22.12.0`을 사용 |
 | **`@hyperledger/fabric-protos`** | **`0.3.8`** *(Stage 0a 실측 확정, `--save-exact`)* | `qscc` 응답 디코딩용. `fabric-gateway` `1.13.0`의 `^0.3.0` 범위 충족, `COMMIT_HASH`(인덱스 4)·`ProcessedTransaction` 디코딩 확인. `@grpc/grpc-js`는 `1.14.7`로 고정 |
-| **SQLite 드라이버 (`better-sqlite3` 등)** | *(정확한 패치 버전은 Stage 2 설치 실측 시 `--save-exact` 잠금)* | `BEGIN IMMEDIATE` 지원, `package-lock.json` 및 본 표에 확정 기입 |
+| **SQLite 드라이버 `better-sqlite3`** | **`13.2.0`** *(Stage 2 실측 확정, `--save-exact`)* | `BEGIN IMMEDIATE` 지원, `node:22.24.0-alpine` 이미지에서 동작 확인. 컴파일된 파일을 포함하므로 `backend/.npmrc`로 설치 스크립트를 끔 |
 
 > **Stage 0 최우선 관문 (Gate 0a → Gate 0b 2단계 분할):**  
 > - **Gate 0a (환경·호환성 검증):** 표준 `fabric-samples/test-network` (`5789681`, `Org1MSP`/`Org2MSP`) + 고정 이미지(`2.5.17`/`1.5.22`/`3.4.2`/`fabric-nodeenv:2.5.8`)로 네트워크 기동 후 **최소 체인코드 쓰기 거래 1건 보증 → 커밋 → 양측 Peer 조회 성공** 확인. 이 시점에 Node.js·`@hyperledger/fabric-protos` 정확한 패치 버전을 실측·잠금합니다.  
@@ -569,3 +571,8 @@ coverage/
 ### 8.7 Stage 1 구현 반영 (v2.4 유지, 2026-12-28)
 - 명세에 이름이 없던 오류 코드 4개를 확정했습니다: `INVALID_INPUT`(400), `HANDOVER_ALREADY_EXISTS`·`SUPERSEDE_NOT_ALLOWED`·`EVIDENCE_ID_CONFLICT`(409).
 - 체인코드 함수의 인자 형식과 구현 중 정한 규칙은 `docs/stage-1.md`에 정리했습니다.
+
+### 8.8 Stage 2 구현 반영 (v2.4 유지, 2026-12-29)
+- SQLite 드라이버를 `better-sqlite3` `13.2.0`으로 확정했습니다(5.2).
+- Orderer의 확정 거부를 요청 상태 `FAILED_SUBMIT`(`503 ORDERER_REJECTED`)로 추가했습니다(3.6). Fabric Gateway는 `SERVICE_UNAVAILABLE` 문자열을 전달하지 않으므로 오류 `details`의 유무로 구분합니다.
+- API 사용법과 구현 중 정한 규칙은 `docs/stage-2.md`, 요청·응답 형식은 `backend/openapi.yaml`에 정리했습니다.

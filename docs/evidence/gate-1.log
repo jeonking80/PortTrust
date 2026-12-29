@@ -1,17 +1,17 @@
 Test Suites: 1 passed, 1 total
 Tests:       23 passed, 23 total
 Snapshots:   0 total
-Time:        1.039 s
+Time:        0.962 s, estimated 1 s
 Ran all test suites.
 Test Suites: 1 passed, 1 total
 Tests:       78 passed, 78 total
 Snapshots:   0 total
-Time:        1.215 s, estimated 2 s
+Time:        1.156 s
 Ran all test suites.
 
   dist/index.js  41.7kb
 
-⚡ Done in 7ms
+⚡ Done in 6ms
 [확인] 체인코드 빌드 완료: chaincode/dist/index.js
 [확인] Fabric CA 3기 기동, 계정 발급 완료
 [확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료

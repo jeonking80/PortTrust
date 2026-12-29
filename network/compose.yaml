@@ -1,5 +1,5 @@
 # PortTrust 커스텀 네트워크. 버전은 scripts/versions.env, 비밀값은 자동 생성되는 network/.env에서 읽는다.
-# 직접 실행하지 말고 scripts/network-up.sh, scripts/network-down.sh를 사용한다.
+# 직접 실행하지 말고 scripts/network-up.sh, scripts/api-up.sh, scripts/network-down.sh를 사용한다.
 name: porttrust
 
 networks:
@@ -15,6 +15,10 @@ volumes:
   peer0-carrier:
   couchdb0-terminal:
   couchdb0-carrier:
+  api-terminal-db:
+  api-carrier-db:
+  evidence-terminal:
+  evidence-carrier:
 
 x-ca: &ca
   image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:?}
@@ -52,6 +56,22 @@ x-peer-env: &peer-env
   CORE_LEDGER_STATE_STATEDATABASE: CouchDB
   CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME: admin
   CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD: ${COUCHDB_PASSWORD:?}
+
+# 분리 API 3기 (기획서 3.1). 각 컨테이너에는 그 조직에 필요한 키와 볼륨만 연결한다.
+x-api: &api
+  image: porttrust-api:1.0.0
+  pull_policy: never
+  profiles: [api]
+  networks: [porttrust]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$$PORT/healthz"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
 
 services:
   ca.terminal:
@@ -175,3 +195,58 @@ services:
       - ./organizations/peerOrganizations/carrier/peers/peer0.carrier:/etc/hyperledger/porttrust:ro
       - peer0-carrier:/var/hyperledger/production
       - ${DOCKER_SOCK:?}:/host/var/run/docker.sock
+
+  api-terminal:
+    <<: *api
+    container_name: api-terminal
+    environment:
+      INSTANCE: terminal
+      PORT: "4001"
+      PASSWORD_HASH_OPERATOR01: ${PASSWORD_HASH_OPERATOR01:?}
+      INTERNAL_TOKEN_TERMINAL: ${INTERNAL_TOKEN_TERMINAL:?}
+      TX_RECONCILE_TIMEOUT_SEC: ${TX_RECONCILE_TIMEOUT_SEC:-180}
+    ports: ["127.0.0.1:4001:4001"]
+    volumes:
+      - ./organizations/peerOrganizations/terminal/users/term_op_01/msp:/keys/terminal/term_op_01:ro
+      - ./organizations/peerOrganizations/terminal/peers/peer0.terminal/tls/ca.crt:/tls/terminal.crt:ro
+      - api-terminal-db:/data
+      - evidence-terminal:/evidence/terminal
+      - evidence-carrier:/evidence/carrier:ro
+
+  api-carrier:
+    <<: *api
+    container_name: api-carrier
+    environment:
+      INSTANCE: carrier
+      PORT: "4002"
+      PASSWORD_HASH_DRIVER01: ${PASSWORD_HASH_DRIVER01:?}
+      PASSWORD_HASH_DRIVER02: ${PASSWORD_HASH_DRIVER02:?}
+      INTERNAL_TOKEN_CARRIER: ${INTERNAL_TOKEN_CARRIER:?}
+      TX_RECONCILE_TIMEOUT_SEC: ${TX_RECONCILE_TIMEOUT_SEC:-180}
+    ports: ["127.0.0.1:4002:4002"]
+    volumes:
+      - ./organizations/peerOrganizations/carrier/users/carrier_drv_01/msp:/keys/carrier/carrier_drv_01:ro
+      - ./organizations/peerOrganizations/carrier/users/carrier_drv_02/msp:/keys/carrier/carrier_drv_02:ro
+      - ./organizations/peerOrganizations/carrier/peers/peer0.carrier/tls/ca.crt:/tls/carrier.crt:ro
+      - api-carrier-db:/data
+      - evidence-carrier:/evidence/carrier
+      - evidence-terminal:/evidence/terminal:ro
+
+  api-monitor:
+    <<: *api
+    container_name: api-monitor
+    environment:
+      INSTANCE: monitor
+      PORT: "4003"
+      PASSWORD_HASH_AUDITOR01: ${PASSWORD_HASH_AUDITOR01:?}
+      INTERNAL_TOKEN_TERMINAL: ${INTERNAL_TOKEN_TERMINAL:?}
+      INTERNAL_TOKEN_CARRIER: ${INTERNAL_TOKEN_CARRIER:?}
+      SYNC_STALL_THRESHOLD_SEC: ${SYNC_STALL_THRESHOLD_SEC:-30}
+    ports: ["127.0.0.1:4003:4003"]
+    volumes:
+      - ./organizations/peerOrganizations/terminal/users/auditor_01/msp:/keys/terminal/auditor_01:ro
+      - ./organizations/peerOrganizations/carrier/users/auditor_01/msp:/keys/carrier/auditor_01:ro
+      - ./organizations/peerOrganizations/terminal/peers/peer0.terminal/tls/ca.crt:/tls/terminal.crt:ro
+      - ./organizations/peerOrganizations/carrier/peers/peer0.carrier/tls/ca.crt:/tls/carrier.crt:ro
+      - evidence-terminal:/evidence/terminal:ro
+      - evidence-carrier:/evidence/carrier:ro

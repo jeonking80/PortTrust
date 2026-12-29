@@ -1,0 +1,559 @@
+openapi: 3.1.0
+info:
+  title: PortTrust API
+  version: 1.0.0
+  description: |
+    같은 코드를 세 인스턴스로 실행한다. 각 경로의 `x-instances`가 제공하는 인스턴스다.
+
+    - 로그인하면 인스턴스별 HttpOnly 쿠키(`porttrust_terminal` 등)를 받는다.
+    - 쓰기 요청에는 `Idempotency-Key`가 필요하다. 같은 번호로 같은 내용을 다시 보내면 새 거래 없이 저장된 결과를 받는다.
+      실패한 요청을 다시 시도하려면 새 번호를 쓴다.
+    - **202는 성공이 아니다.** 결과를 아직 모르는 것이므로 `GET /api/requests/{requestId}`로 확인한다.
+    - 역할·배정·상태 규칙은 체인코드가 판단한다. 업무 오류 코드는 기획서 3.6에 있다.
+servers:
+  - { url: 'http://localhost:4001', description: api-terminal }
+  - { url: 'http://localhost:4002', description: api-carrier }
+  - { url: 'http://localhost:4003', description: api-monitor (읽기 전용) }
+security: [{ session: [] }]
+paths:
+  /healthz:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 컨테이너 생존 확인
+      security: []
+      responses:
+        '200': { description: 성공 }
+  /api/auth/login:
+    post:
+      x-instances: [terminal, carrier, monitor]
+      summary: 로그인
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Login' } } }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/logout:
+    post:
+      x-instances: [terminal, carrier, monitor]
+      summary: 로그아웃
+      responses:
+        '204': { description: 성공 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/me:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 로그인 정보
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/handovers:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 인계 목록(최신순) 또는 컨테이너 검색
+      description: api-carrier는 로그인한 기사에게 배정된 건만 돌려주므로 한 쪽의 건수가 pageSize보다 적을 수 있다. nextBookmark가 null일 때가 끝이다.
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/HandoverStatus' } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: bookmark, in: query, schema: { type: string } }
+        - { name: containerNo, in: query, description: 다른 조건과 함께 쓸 수 없다., schema: { type: string } }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/HandoverPage' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      x-instances: [terminal, carrier]
+      summary: 반출 등록
+      parameters:
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Registration' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 인계 상세(승인 때 보낼 currentPayloadHash 포함)
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/HandoverDetail' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/history:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 상태 이력(최신순)
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/disputes:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 이의 제기 목록
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      x-instances: [terminal, carrier]
+      summary: 이의 제기
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/corrections:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 정정 목록
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      x-instances: [terminal, carrier]
+      summary: 정정 제안
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Correction' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/evidences/verification:
+    get:
+      x-instances: [terminal, carrier, monitor]
+      summary: 증빙 파일을 원장의 해시와 대조(이의 제기 증빙 포함)
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/Verification' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/carrier-check:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 운송사 현장 확인 기록
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CarrierCheck' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/approve:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 업무 승인(인스턴스의 조직으로 승인)
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Approval' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/handovers/{handoverId}/cancel:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 운송사 확인 전 단독 취소
+      parameters:
+        - { $ref: '#/components/parameters/handoverId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/corrections/{correctionId}/approve:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 상대 기관의 정정 제안 승인
+      parameters:
+        - { $ref: '#/components/parameters/correctionId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OptionalReason' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/corrections/{correctionId}/reject:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 상대 기관의 정정 제안 반려
+      parameters:
+        - { $ref: '#/components/parameters/correctionId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/corrections/{correctionId}/withdraw:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 자기 기관의 정정 제안 철회
+      parameters:
+        - { $ref: '#/components/parameters/correctionId' }
+        - { $ref: '#/components/parameters/requestIdHeader' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '202': { $ref: '#/components/responses/Unresolved' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidTransaction' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/evidences:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 증빙 업로드(본문이 파일 내용)
+      description: 최대 10MB. 응답에 evidenceId를 붙이면 그대로 쓰기 요청의 evidences 항목이 된다.
+      parameters:
+        - { name: fileName, in: query, required: true, schema: { type: string, maxLength: 255 } }
+      requestBody:
+        required: true
+        content: { image/jpeg: {}, image/png: {}, image/webp: {}, application/pdf: {} }
+      responses:
+        '201': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/StoredEvidence' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMedia' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/requests:
+    get:
+      x-instances: [terminal, carrier]
+      summary: 본인 요청 목록(최근 100건)
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/RequestResult' } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/requests/{requestId}:
+    get:
+      x-instances: [terminal, carrier]
+      summary: 본인 요청 상태
+      description: 거래가 실패했더라도 조회 자체는 200이다. status로 판단한다.
+      parameters:
+        - { $ref: '#/components/parameters/requestId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/RequestResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/requests/{requestId}/reconcile:
+    post:
+      x-instances: [terminal, carrier]
+      summary: 원장 재확인(재제출하지 않음)
+      parameters:
+        - { $ref: '#/components/parameters/requestId' }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/RequestResult' }, { type: object, properties: { lookup: { enum: [FOUND, NOT_FOUND, PEER_UNAVAILABLE, NOT_NEEDED] } } }] } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /internal/requests:
+    get:
+      x-instances: [terminal, carrier]
+      summary: 관제용 요청 메타데이터(최근 100건)
+      security: [{ internalToken: [] }]
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/RequestSummary' } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /internal/requests/{orgRequestKey}:
+    get:
+      x-instances: [terminal, carrier]
+      summary: 관제용 요청 단건
+      security: [{ internalToken: [] }]
+      parameters:
+        - { name: orgRequestKey, in: path, required: true, description: '{ownerEnrollmentId}:{requestId}', schema: { type: string } }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/RequestSummary' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/monitor/status:
+    get:
+      x-instances: [monitor]
+      summary: Peer 헬스와 원장 정합성
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/MonitorStatus' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/monitor/requests:
+    get:
+      x-instances: [monitor]
+      summary: 양 조직 요청 집계
+      description: 한쪽 API가 멈추면 그쪽만 available=false가 된다.
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { type: object, properties: { terminal: { $ref: '#/components/schemas/OrgRequests' }, carrier: { $ref: '#/components/schemas/OrgRequests' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/monitor/requests/{org}/{orgRequestKey}:
+    get:
+      x-instances: [monitor]
+      summary: 조직별 요청 단건
+      parameters:
+        - { name: org, in: path, required: true, schema: { enum: [terminal, carrier] } }
+        - { name: orgRequestKey, in: path, required: true, description: '{ownerEnrollmentId}:{requestId}', schema: { type: string } }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/RequestSummary' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/ledger/transactions/{txId}:
+    get:
+      x-instances: [monitor]
+      summary: 양측 Peer에서 거래 조회(요청 상태는 바꾸지 않음)
+      parameters:
+        - { name: txId, in: path, required: true, schema: { $ref: '#/components/schemas/Sha256' } }
+      responses:
+        '200': { description: 성공, content: { application/json: { schema: { $ref: '#/components/schemas/LedgerTransaction' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: porttrust_terminal, description: 쿠키 이름은 porttrust_ 뒤에 인스턴스 이름이 붙는다. }
+    internalToken: { type: http, scheme: bearer }
+  parameters:
+    handoverId: { name: handoverId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
+    correctionId: { name: correctionId, in: path, required: true, description: '{handoverId}:{순번}', schema: { type: string } }
+    requestId: { name: requestId, in: path, required: true, schema: { $ref: '#/components/schemas/RequestId' } }
+    requestIdHeader: { name: Idempotency-Key, in: header, required: true, description: 클라이언트가 정하는 요청 번호, schema: { $ref: '#/components/schemas/RequestId' } }
+  responses:
+    Committed: { description: 원장에 커밋됨, content: { application/json: { schema: { $ref: '#/components/schemas/RequestResult' } } } }
+    Unresolved: { description: '결과 미확인(처리 중, PENDING, UNKNOWN, UNKNOWN_EXPIRED)', content: { application/json: { schema: { $ref: '#/components/schemas/RequestResult' } } } }
+    InvalidTransaction: { description: 커밋 검증에서 무효 처리됨, content: { application/json: { schema: { $ref: '#/components/schemas/RequestResult' } } } }
+    BadRequest: { description: 입력 오류, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthenticated: { description: 로그인 필요, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: 권한 없음, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: 대상 없음, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: 상태·잠금·멱등 충돌 또는 MVCC 충돌, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooLarge: { description: 크기 초과, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    UnsupportedMedia: { description: 허용하지 않는 파일 형식, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    ServerError: { description: '체인코드 예외, 증빙 변조 감지, 서버 오류', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unavailable: { description: Peer 연결 불가 또는 Orderer 거부. 원장에 반영되지 않음, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Identifier: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' }
+    RequestId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' }
+    Sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+    Error:
+      type: object
+      required: [error]
+      description: 거래를 만든 뒤 실패한 쓰기 요청은 RequestResult의 필드도 함께 온다.
+      properties:
+        error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } }
+    Login: { type: object, required: [userId, password], properties: { userId: { type: string }, password: { type: string } } }
+    Profile: { type: object, properties: { instance: { enum: [terminal, carrier, monitor] }, userId: { type: string }, enrollmentId: { type: string } } }
+    HandoverStatus: { enum: [REGISTERED, CARRIER_CHECKED, PARTIALLY_APPROVED, HANDED_OVER, DISPUTED, CANCELLED] }
+    Handover: { type: object, description: 기획서 2.3 A의 HandoverAsset, required: [handoverId, containerNo, status], properties: { handoverId: { type: string }, containerNo: { type: string }, status: { $ref: '#/components/schemas/HandoverStatus' } } }
+    HandoverDetail: { allOf: [{ $ref: '#/components/schemas/Handover' }, { type: object, properties: { currentPayloadHash: { $ref: '#/components/schemas/Sha256' } } }] }
+    HandoverPage: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Handover' } }, nextBookmark: { type: [string, 'null'] } } }
+    StoredEvidence:
+      type: object
+      required: [fileName, mimeType, sizeBytes, sha256Hash, contentAddressedKey]
+      properties:
+        fileName: { type: string }
+        mimeType: { enum: [image/jpeg, image/png, image/webp, application/pdf] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+        sha256Hash: { $ref: '#/components/schemas/Sha256' }
+        contentAddressedKey: { type: string }
+    EvidenceInput: { allOf: [{ $ref: '#/components/schemas/StoredEvidence' }, { type: object, required: [evidenceId], properties: { evidenceId: { $ref: '#/components/schemas/Identifier' } } }] }
+    TerminalCheck: { type: object, required: [exteriorDamage, doorLockOk, sealIntact, floorClean], properties: { exteriorDamage: { type: boolean }, doorLockOk: { type: boolean }, sealIntact: { type: boolean }, reportedAt: { type: [string, 'null'], format: date-time }, floorClean: { type: boolean }, notes: { type: string } } }
+    ObservedCheck: { type: object, required: [observedSealNo, sealIntact, exteriorDamage, additionalDamage, doorLockOk], properties: { exteriorDamage: { type: boolean }, doorLockOk: { type: boolean }, sealIntact: { type: boolean }, reportedAt: { type: [string, 'null'], format: date-time }, observedSealNo: { type: string }, additionalDamage: { type: boolean } } }
+    Registration:
+      type: object
+      required: [handoverId, containerNo, sealNo, assignedCarrierMsp, assignedDriverId, terminalCheck, evidences]
+      properties:
+        handoverId: { $ref: '#/components/schemas/Identifier' }
+        containerNo: { type: string, description: ISO 6346 }
+        sealNo: { type: string }
+        assignedCarrierMsp: { const: CarrierOrgMSP }
+        assignedDriverId: { $ref: '#/components/schemas/Identifier' }
+        terminalCheck: { $ref: '#/components/schemas/TerminalCheck' }
+        evidences: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/EvidenceInput' } }
+        supersedesHandoverId: { type: [string, 'null'] }
+    CarrierCheck:
+      type: object
+      required: [carrierCheck]
+      properties:
+        carrierCheck: { allOf: [{ $ref: '#/components/schemas/ObservedCheck' }, { type: object, properties: { notes: { type: string } } }] }
+        evidences: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/EvidenceInput' } }
+    Approval: { type: object, required: [expectedPayloadHash], properties: { expectedPayloadHash: { $ref: '#/components/schemas/Sha256' } } }
+    Reason: { type: object, required: [reason], properties: { reason: { type: string, minLength: 1, maxLength: 500 } } }
+    OptionalReason: { type: object, properties: { reason: { type: string, maxLength: 500 } } }
+    Dispute:
+      type: object
+      required: [reason, evidences]
+      properties:
+        reason: { type: string }
+        evidences: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/EvidenceInput' } }
+        observedCheck: { allOf: [{ $ref: '#/components/schemas/ObservedCheck' }], description: 운송사 확인 전(REGISTERED)에 제기할 때 필수 }
+    Correction:
+      type: object
+      required: [resolutionType, reason, proposedChanges]
+      properties:
+        resolutionType: { enum: [CONFIRM_HANDOVER, CANCEL_BY_AGREEMENT] }
+        reason: { type: string }
+        proposedChanges: { type: object, required: [summary, adjustedFields], properties: { summary: { type: string }, adjustedFields: { type: object } } }
+        evidenceHash: { type: [string, 'null'] }
+    Verification:
+      type: object
+      properties:
+        handoverId: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              evidenceId: { type: string }
+              stage: { enum: [TERMINAL, CARRIER, DISPUTE] }
+              disputeId: { type: [string, 'null'] }
+              sha256Hash: { $ref: '#/components/schemas/Sha256' }
+              result: { enum: [VERIFIED, MISMATCH, MISSING, UNREADABLE] }
+    RequestStatus: { enum: [INIT, SUBMITTING, PENDING, UNKNOWN, COMMITTED, INVALID_MVCC, INVALID_ENDORSEMENT_POLICY, INVALID_OTHER, FAILED_ENDORSEMENT, FAILED_SUBMIT, FAILED_INTERRUPTED, UNKNOWN_EXPIRED] }
+    RequestSummary:
+      type: object
+      properties:
+        orgMsp: { type: string, description: 내부·관제 응답에만 있다. }
+        ownerEnrollmentId: { type: string }
+        requestId: { type: string }
+        txId: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/RequestStatus' }
+        validationCode: { type: [integer, 'null'] }
+        errorCode: { type: [string, 'null'] }
+        reconcileState: { enum: [IDLE, POLLING, PAUSED_PEER_UNAVAILABLE] }
+        reconcileElapsedValidSec: { type: integer }
+        lastReconcileCheckedAt: { type: [string, 'null'] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    RequestResult:
+      allOf:
+        - { $ref: '#/components/schemas/RequestSummary' }
+        - type: object
+          properties:
+            result: { description: COMMITTED일 때만 있는 체인코드 결과 }
+            error: { type: object, properties: { code: { type: string }, message: { type: string } } }
+    OrgRequests: { type: object, properties: { available: { type: boolean }, items: { type: array, items: { $ref: '#/components/schemas/RequestSummary' } } } }
+    PeerStatus: { type: object, properties: { status: { enum: [UP, DOWN] }, height: { type: [integer, 'null'] }, headerHash: { type: [string, 'null'] }, commitHash: { type: [string, 'null'] } } }
+    MonitorStatus:
+      type: object
+      properties:
+        checkedAt: { type: string }
+        peers: { type: object, properties: { terminal: { $ref: '#/components/schemas/PeerStatus' }, carrier: { $ref: '#/components/schemas/PeerStatus' } } }
+        ledger:
+          type: object
+          properties:
+            status: { enum: [MATCHED, SYNCING, SYNC_STALLED, DIVERGED, UNAVAILABLE] }
+            comparedBlock: { type: [integer, 'null'] }
+            heightDifferenceSec: { type: integer }
+    PeerTransaction:
+      type: object
+      properties:
+        result: { enum: [FOUND, NOT_FOUND, PEER_UNAVAILABLE] }
+        validationCode: { type: integer }
+        endorsingMsps: { type: array, items: { type: string } }
+        blockNumber: { type: integer }
+        headerHash: { type: string }
+        commitHash: { type: [string, 'null'] }
+    LedgerTransaction: { type: object, properties: { txId: { type: string }, terminal: { $ref: '#/components/schemas/PeerTransaction' }, carrier: { $ref: '#/components/schemas/PeerTransaction' } } }

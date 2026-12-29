@@ -21,9 +21,9 @@ peer0.terminal  hyperledger/fabric-peer:2.5.17
 [확인] 신원 CarrierOrgMSP / carrier_drv_01 / role=carrier_driver
 [확인] 신원 CarrierOrgMSP / carrier_drv_02 / role=carrier_driver
 [확인] 신원 CarrierOrgMSP / auditor_01 / role=auditor
-[확인] 양측 쓰기 커밋 VALID(0): tx f3d6599d2a72a48ea668c0cf84c3ed93eb09519de45d8807256092abfbfefb64, 블록 5
+[확인] 양측 쓰기 커밋 VALID(0): tx f42ac4f1fa7474537d843ef0ba6df92466418aef4175628a61c15828f337d7a5, 블록 5
 [확인] 양측 Peer 조회와 CouchDB 리치 쿼리 결과 일치
-[확인] auditor qscc 조회, 양측 COMMIT_HASH 일치: e3755958c8447bccf956ea030c647100870d08e4c23dd2623e5b85d39b1f0d8b
+[확인] auditor qscc 조회, 양측 COMMIT_HASH 일치: 37c97506d75e83fef74018d9901d6e4d73098beaa967c36eab66e3e61c8deed0
 [확인] 거래에 TerminalOrgMSP·CarrierOrgMSP 양측 보증 서명 확인
 [실측] auditor 쓰기 거부: code=10 ["10 ABORTED: failed to endorse transaction, see attached details for more info","chaincode response 500, PORTTRUST_ERR:403:UNAUTHORIZED_ROLE:role=auditor"]
 [확인] 양측 auditor 쓰기 차단(PORTTRUST_ERR:403:UNAUTHORIZED_ROLE)

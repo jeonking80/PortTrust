@@ -67,4 +67,5 @@ as_org terminal peer lifecycle chaincode commit "${ORDERER[@]}" "${DEF[@]}" \
   --peerAddresses localhost:7051 --tlsRootCertFiles "$ORGS/peerOrganizations/terminal/peers/peer0.terminal/tls/ca.crt" \
   --peerAddresses localhost:9051 --tlsRootCertFiles "$ORGS/peerOrganizations/carrier/peers/peer0.carrier/tls/ca.crt" >>"$LOG" 2>&1 \
   || { show_error "$LOG"; die "체인코드 정의 커밋 실패"; }
+wait_endorsers "$NAME"
 ok "체인코드 $NAME $VERSION 배포(순번 $SEQ), 보증 정책 $POLICY"

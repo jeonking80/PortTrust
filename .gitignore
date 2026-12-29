@@ -30,3 +30,6 @@ coverage/
 
 # Stage 0b 네트워크 생성물 (인증서·개인키·CA 등록 정보)
 network/organizations/
+
+# Stage 2 시연용 로그인 비밀번호
+network/demo-accounts.txt
