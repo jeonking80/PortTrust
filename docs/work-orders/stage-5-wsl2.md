@@ -3,8 +3,7 @@
 - **목적:** Linux 클라우드 컨테이너에서 통과한 README 절차와 Gate 0a~4가 개발 PC(WSL2 + Docker Desktop)에서도 되는지 확인한다. [Stage 0a 작업지시서](stage-0a-wsl2.md)를 대신한다.
 - **환경:** WSL2 Ubuntu 터미널. PowerShell에서 실행하지 않는다.
 - **하지 말 것:** 스크립트 수정, `docker system prune` 같은 전체 정리, 생성된 키·`network/.env`·`network/demo-accounts.txt` 커밋이나 업로드.
-
-- **진행 상황:** `96b6c55`로 Gate 0a·3·4 통과([기록](../stage-5.md#wsl2--docker-desktop-확인)). 남은 것은 최신 `main`으로 Gate 3·4를 다시 실행하는 것이다.
+- **진행 상황:** 완료. `5c5bacc`로 모든 완료 기준을 통과했다([기록](../stage-5.md#wsl2--docker-desktop-확인)).
 
 ## 순서
 0. 준비. Docker Desktop의 Settings → Resources → WSL Integration에서 사용할 Ubuntu를 켠다. WSL2 안에 Linux용 Node.js 22(`v22.24.0`)와 `jq`를 설치한다. 아래 결과가 `/mnt/c/`로 시작하면 Windows용이 잡힌 것이므로 Linux 경로를 `PATH` 앞에 둔다.
@@ -28,6 +27,7 @@
    ```bash
    (cd scripts/gate-3 && npm ci && npx playwright-core install --with-deps chromium)
    ```
+   `sudo`를 쓸 수 없는 계정이면 `libnss3`, `libnspr4`, `libasound2t64`가 설치되어 있는지 확인하고 `--with-deps`를 뺀다.
    ```bash
    for g in 0a 0b 1 2 3 4; do ./scripts/gate-$g.sh > /tmp/porttrust-gate-$g.log 2>&1 || { echo "실패: $g"; break; }; tail -n 3 /tmp/porttrust-gate-$g.log; done
    ```

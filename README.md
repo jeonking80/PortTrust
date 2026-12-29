@@ -150,7 +150,7 @@ git clone -c core.autocrlf=false https://github.com/jeonking80/PortTrust.git && 
 - **커밋 이후 CouchDB를 직접 고친 것은 탐지하지 못합니다.** `COMMIT_HASH`는 커밋 시점에 계산된 값입니다.
 - **원장에 등록되지 않은 채 남은 증빙 파일을 자동으로 지우지 않습니다.**
 - **Orderer와 조직별 Peer가 1대씩이라** 고가용성 구성이 아닙니다. 로그인도 HTTPS와 시도 횟수 제한이 없는 로컬 시연용입니다.
-- **최신 화면은 Linux 클라우드 컨테이너에서만 확인했습니다.** WSL2 + Docker Desktop에서는 화면 개편 전 버전으로 Gate 0a·3·4를 통과했습니다([범위](docs/stage-5.md#wsl2--docker-desktop-확인)). 브라우저는 Chromium만 확인했습니다.
+- **브라우저는 Chromium만 확인했습니다.** 실행 환경은 Linux 클라우드 컨테이너와 WSL2 + Docker Desktop 한 대씩입니다([기록](docs/stage-5.md#wsl2--docker-desktop-확인)).
 
 ## 저장소 안내
 
