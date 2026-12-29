@@ -1,4 +1,4 @@
-// 시연에 쓰는 가상 현장 사진. 실제 사진이 아니라 그림이며, 화물 번호도 지어낸 값이다.
+// Gate 3에서 올리는 가상 현장 사진. 실제 사진이 아니라 그림이며, 화물 번호도 지어낸 값이다.
 const door = (no) => `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
 <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc3dd"/><stop offset="1" stop-color="#dfe9ef"/></linearGradient>
 <linearGradient id="p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c5fa8"/><stop offset="1" stop-color="#174f8d"/></linearGradient>

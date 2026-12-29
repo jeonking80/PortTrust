@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { drawPhoto } from '../demo/photo.mjs';
+import { drawPhoto } from './photo.mjs';
 
 const ORIGIN = 'http://localhost:4000';
 const passwords = Object.fromEntries(readFileSync(path.join(import.meta.dirname, '../../network/demo-accounts.txt'), 'utf8')
