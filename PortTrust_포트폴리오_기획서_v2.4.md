@@ -507,7 +507,7 @@ coverage/
 | **Stage 2** | 조직별 분리 API(`api-terminal`, `api-carrier`, `api-monitor`), 경량 로컬 로그인·서버 고정 매핑, 사용자별 SQLite 추적기(`PRIMARY KEY (ownerEnrollmentId, requestId)`·상시/재시작 리콘실러·Peer 장애 만료 정지·`PORTTRUST_ERR:` 파서), 조직별 쓰기 격리 증빙 저장(`EVIDENCE_CORRUPTED_ON_DISK`), 독립 Gateway 2기 `qscc` + `COMMIT_HASH` 비교 | 8–10시간 | `backend/`, Docker Compose 3-API 분리 구성, OpenAPI 명세 |
 | **Stage 3** | 3개 웹 화면 + 로컬 로그인/데모 계정 전환기 + 정정 철회·오버레이 표시 + 이중 계층 배지 + 2축 관제(`UP/DOWN` · `MATCHED/SYNCING/SYNC_STALLED/DIVERGED/UNAVAILABLE`) + 증빙 3상태 UI + 요청 집계 패널 | 8–10시간 | `frontend/` React(TS) 앱 |
 | **Stage 4** | 필수 검증 시나리오 7종 자동화 (중복 배차·배리어 MVCC, `ENDORSEMENT_POLICY_FAILURE` 코드 10, 타임아웃·Peer 장애 중 만료 정지·재시작 복구, `EVIDENCE_CORRUPTED_ON_DISK`, 모의 `DIVERGED`/`SYNC_STALLED` 단위테스트 포함) | 6–8시간 | `tests/e2e/`, `tests/unit/monitor-sync.test.ts`, 검증 증적 |
-| **Stage 5** | README·아키텍처 다이어그램·2–3분 시연 영상·`.gitignore` 보안 감사 | 4–5시간 | 공개 README, 시연 GIF/영상 |
+| **Stage 5** | README·아키텍처 다이어그램·`.gitignore` 보안 감사 | 4–5시간 | 공개 README |
 
 ### 6.2 완료 기준 (Definition of Done)
 - Stage 0a·0b 고정 버전(`2.5.17`/`1.5.22`/`3.4.2`/`1.13.0`/`2.5.8`/`Node >=22.12.0`, 커스텀 Compose·스크립트·`core.yaml` 내 `:latest`·`:2.5` 부동 태그 0건)으로 클린 클론 후 README 명령어만으로 커스텀 네트워크와 분리 API 3기 기동 완료.
@@ -591,7 +591,7 @@ coverage/
 - 시나리오별 시험, 증적, 한계는 `docs/stage-4.md`에 정리했습니다.
 
 ### 8.11 Stage 5 구현 반영 (v2.4 유지, 2026-12-29)
-- 공개 `README.md`, 시연 영상(`docs/demo/`), 공개 전 점검(`scripts/audit.sh`)을 추가했습니다.
+- 공개 `README.md`와 공개 전 점검(`scripts/audit.sh`)을 추가했습니다.
 - 체인코드 단위 테스트가 모든 쓰기 거래에서 리치 쿼리를 부르지 않는지 확인합니다(3.7).
 - 완료 기준(6.2) 대조표는 `docs/stage-5.md`에 있습니다. WSL2 + Docker Desktop 실행은 미확인입니다.
 

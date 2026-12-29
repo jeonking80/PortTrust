@@ -4,9 +4,7 @@
 
 > Multi-org port cargo handover verification on Hyperledger Fabric: isolated per-org APIs and keys, dual approval over a frozen snapshot, deterministic MVCC conflict tests, and independent ledger comparison.
 
-![6배속 시연](docs/demo/porttrust-demo-6x.gif)
-
-[설명이 있는 전체 영상 보기(mp4)](docs/demo/porttrust-demo.mp4) · 위 그림은 같은 영상의 6배속입니다. 로컬 네트워크를 스크립트로 조작한 녹화이며, 컨테이너 번호·회사·계정·사진은 모두 가상입니다.
+아래 화면의 컨테이너 번호·회사·계정·사진은 모두 가상입니다.
 
 | 터미널: 할 일과 양측 비교를 한 화면에 | 운송 기사: 휴대폰 화면 | 관제: 양측 원장 비교 |
 | :---: | :---: | :---: |
