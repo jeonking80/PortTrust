@@ -1,0 +1,45 @@
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+Test Suites: 1 passed, 1 total
+Tests:       23 passed, 23 total
+Snapshots:   0 total
+Time:        1.002 s
+Ran all test suites.
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+Test Suites: 1 passed, 1 total
+Tests:       78 passed, 78 total
+Snapshots:   0 total
+Time:        1.197 s
+Ran all test suites.
+
+  dist/index.js  41.7kb
+
+⚡ Done in 6ms
+[확인] 체인코드 빌드 완료: chaincode/dist/index.js
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+Test Suites: 5 passed, 5 total
+Tests:       93 passed, 93 total
+Snapshots:   0 total
+Time:        3.622 s, estimated 4 s
+Ran all test suites.
+[확인] Fabric CA 3기 기동, 계정 발급 완료
+[확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
+[확인] 체인코드 porttrust 1.0 배포(순번 1), 보증 정책 AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')
+[확인] API 3기 기동: api-terminal :4001, api-carrier :4002, api-monitor :4003
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+[확인] 조직별 개인키·DB·내부 토큰 분리, 다른 조직 증빙과 키 폴더는 쓰기 불가
+[확인] 정상 인계 완료, 같은 요청은 같은 결과, 미배정 기사 403, 동시 승인은 1건만 커밋(다른 쪽 409 INVALID_MVCC)
+[확인] 관제: MATCHED, COMMIT_HASH 3924169dc4ce8d32…, 거래 보증 기관 2곳, 양 조직 요청 집계
+[확인] 증빙 VERIFIED → MISMATCH(덮어쓰기 차단) → MISSING → 재업로드 후 VERIFIED
+[확인] peer0.carrier 중단: 관제 DOWN/UNAVAILABLE, 등록 503, 한쪽 API만 멈춰도 집계 유지 → 복구 후 MATCHED, 등록 COMMITTED
+[실측] Orderer 재시작 직후 응답: 202 UNKNOWN → 503 FAILED_SUBMIT → 200 COMMITTED
+[확인] Orderer 중단 중 제출은 202 UNKNOWN, 리더 선출 전 거부는 503 FAILED_SUBMIT(ORDERER_REJECTED)
+[확인] Peer 중단 중 만료 정지 → API 강제 종료 후 이어서 확인 → 유효 시간 10초에 UNKNOWN_EXPIRED, 원장에 없음
+[확인] 제출 직후 API 강제 종료 → 재시작 후 같은 txId로 COMMITTED 확정, 재요청해도 원장 거래는 1건
+[통과] Gate 2
+[확인] 네트워크와 원장을 삭제했습니다.
+
+real	2m5.469s

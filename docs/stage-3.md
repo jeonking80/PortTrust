@@ -74,5 +74,5 @@
 Stage 5 뒤에 사용자 요청으로 세 화면의 구성과 디자인을 모두 다시 만들었습니다. 위의 화면 규칙은 그대로 유지했습니다.
 
 - 화면 테스트 49건, API 테스트 93건(사진 조회 2건 추가) 통과.
-- Gate 3은 이제 운송 기사의 현장 이상 처리를 390px 휴대폰 화면으로 조작하고, 사진이 실제로 그려지는지와 가로 넘침이 없는지도 확인합니다([로그](evidence/gate-3-ui.log)). API를 고쳤으므로 Gate 2와 4도 다시 실행했습니다([Gate 2](evidence/gate-2-ui.log), [Gate 4](evidence/gate-4-ui.log)).
+- Gate 3은 이제 운송 기사의 현장 이상 처리를 390px 휴대폰 화면으로 조작하고, 사진이 실제로 그려지는지와 가로 넘침이 없는지도 확인합니다([로그](evidence/gate-3-ui.log)). API를 고쳤으므로 Gate 2와 4도 다시 실행했습니다([Gate 2](evidence/gate-2-ui.log), [Gate 4](evidence/gate-4-ui.log)). `evidence/gate-4/`의 관제 화면 그림 3장도 새 화면으로 바꿨습니다.
 - 글꼴(Pretendard)과 아이콘(lucide)은 이미지에 함께 담아 외부에서 받지 않습니다.
