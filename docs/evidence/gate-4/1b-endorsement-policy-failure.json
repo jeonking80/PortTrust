@@ -1,0 +1,92 @@
+{
+  "replies": [
+    {
+      "http": 422,
+      "body": {
+        "ownerEnrollmentId": "term_op_01",
+        "requestId": "R-my84182l-2c2df2f6",
+        "txId": "69e7b0fdc19b7ba6a4aefed83a6d61237b1a6b507f2a6638518ced52ec5b29bd",
+        "status": "INVALID_ENDORSEMENT_POLICY",
+        "validationCode": 10,
+        "errorCode": "INVALID_ENDORSEMENT_POLICY",
+        "reconcileState": "IDLE",
+        "reconcileElapsedValidSec": 0,
+        "lastReconcileCheckedAt": null,
+        "createdAt": "2026-12-29T02:51:54.526Z",
+        "updatedAt": "2026-12-29T02:51:56.475Z",
+        "error": {
+          "code": "INVALID_ENDORSEMENT_POLICY",
+          "message": "양측 보증 조건을 충족하지 못해 거래가 무효 처리되었습니다."
+        }
+      }
+    },
+    {
+      "http": 422,
+      "body": {
+        "ownerEnrollmentId": "term_op_01",
+        "requestId": "R-my84182m-e8035ab9",
+        "txId": "4492be65bacf671ffead654b10b6096ea17bc0014a97d019936d1fe6f29171bf",
+        "status": "INVALID_ENDORSEMENT_POLICY",
+        "validationCode": 10,
+        "errorCode": "INVALID_ENDORSEMENT_POLICY",
+        "reconcileState": "IDLE",
+        "reconcileElapsedValidSec": 0,
+        "lastReconcileCheckedAt": null,
+        "createdAt": "2026-12-29T02:51:54.568Z",
+        "updatedAt": "2026-12-29T02:51:56.476Z",
+        "error": {
+          "code": "INVALID_ENDORSEMENT_POLICY",
+          "message": "양측 보증 조건을 충족하지 못해 거래가 무효 처리되었습니다."
+        }
+      }
+    }
+  ],
+  "ledger": [
+    {
+      "txId": "69e7b0fdc19b7ba6a4aefed83a6d61237b1a6b507f2a6638518ced52ec5b29bd",
+      "terminal": {
+        "result": "FOUND",
+        "validationCode": 10,
+        "endorsingMsps": [
+          "TerminalOrgMSP"
+        ],
+        "blockNumber": 10,
+        "headerHash": "d5ae2c5b3d0c781032e8950e5d378641ac283e4100dc3c2fd3e148f7d495a9bd",
+        "commitHash": "694c86ef51ca297102ec788bff94f109d119b347db9d7607d8b82f4146b7f2ac"
+      },
+      "carrier": {
+        "result": "FOUND",
+        "validationCode": 10,
+        "endorsingMsps": [
+          "TerminalOrgMSP"
+        ],
+        "blockNumber": 10,
+        "headerHash": "d5ae2c5b3d0c781032e8950e5d378641ac283e4100dc3c2fd3e148f7d495a9bd",
+        "commitHash": "694c86ef51ca297102ec788bff94f109d119b347db9d7607d8b82f4146b7f2ac"
+      }
+    },
+    {
+      "txId": "4492be65bacf671ffead654b10b6096ea17bc0014a97d019936d1fe6f29171bf",
+      "terminal": {
+        "result": "FOUND",
+        "validationCode": 10,
+        "endorsingMsps": [
+          "TerminalOrgMSP"
+        ],
+        "blockNumber": 10,
+        "headerHash": "d5ae2c5b3d0c781032e8950e5d378641ac283e4100dc3c2fd3e148f7d495a9bd",
+        "commitHash": "694c86ef51ca297102ec788bff94f109d119b347db9d7607d8b82f4146b7f2ac"
+      },
+      "carrier": {
+        "result": "FOUND",
+        "validationCode": 10,
+        "endorsingMsps": [
+          "TerminalOrgMSP"
+        ],
+        "blockNumber": 10,
+        "headerHash": "d5ae2c5b3d0c781032e8950e5d378641ac283e4100dc3c2fd3e148f7d495a9bd",
+        "commitHash": "694c86ef51ca297102ec788bff94f109d119b347db9d7607d8b82f4146b7f2ac"
+      }
+    }
+  ]
+}

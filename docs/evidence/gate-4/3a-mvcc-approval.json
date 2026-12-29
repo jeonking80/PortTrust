@@ -1,0 +1,142 @@
+[
+  {
+    "handoverId": "E2E-my841137-e2e12a28",
+    "evidence": [
+      {
+        "fn": "ApproveByTerminal",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "26dc03ea8acd29d4986910f557c41c0562963cf0c4310399f2e2fac27142867a",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "ApproveByCarrier",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "3750ac48ecddc9a65e3897db84315552592d9bc953794a06a6b811a76183690a",
+        "endorsedMsBeforeFirstSubmit": 12,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ],
+    "history": [
+      "PARTIALLY_APPROVED",
+      "CARRIER_CHECKED",
+      "REGISTERED"
+    ]
+  },
+  {
+    "handoverId": "E2E-my841138-c3ba7e39",
+    "evidence": [
+      {
+        "fn": "ApproveByTerminal",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "0f44d9962075dc6c8b00e87c41423c283ee997ad3bba7a192401a579f11eb9bc",
+        "endorsedMsBeforeFirstSubmit": 1,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "ApproveByCarrier",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "b6385293635875fdb37f0d55d846354f910226249c759704e4157edf34bd82c8",
+        "endorsedMsBeforeFirstSubmit": 2,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ],
+    "history": [
+      "PARTIALLY_APPROVED",
+      "CARRIER_CHECKED",
+      "REGISTERED"
+    ]
+  },
+  {
+    "handoverId": "E2E-my841138-a1242d53",
+    "evidence": [
+      {
+        "fn": "ApproveByTerminal",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "11577f6102812fe08cba38ec7a5158aa0cf6dd92bf8b2226990bcfcc0af99c50",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "ApproveByCarrier",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "e8049ba0ecb49e2ec7e8678526a317f49d013eca6c788397bc426a65b7176a53",
+        "endorsedMsBeforeFirstSubmit": 8,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ],
+    "history": [
+      "PARTIALLY_APPROVED",
+      "CARRIER_CHECKED",
+      "REGISTERED"
+    ]
+  },
+  {
+    "handoverId": "E2E-my841139-f3ff3112",
+    "evidence": [
+      {
+        "fn": "ApproveByTerminal",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "22ac5abb81e45b5183ef7cbecbde7bc3372ba44237edd037bb102323c53dcbaa",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "ApproveByCarrier",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "505792e727758e0fff8fde0a4f3c0846cd7d47e33e25391976e4fc4730257ec6",
+        "endorsedMsBeforeFirstSubmit": 13,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ],
+    "history": [
+      "PARTIALLY_APPROVED",
+      "CARRIER_CHECKED",
+      "REGISTERED"
+    ]
+  },
+  {
+    "handoverId": "E2E-my841139-d4e61a5b",
+    "evidence": [
+      {
+        "fn": "ApproveByTerminal",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "a0ddc0683f572a669a4f76d1d2ef6d07ea14c79a416e9517319494e18f68dd7f",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "ApproveByCarrier",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "db78dc0ddf8a73f4031fbe9256318efad029981e637b79169b915e43207154d9",
+        "endorsedMsBeforeFirstSubmit": 17,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ],
+    "history": [
+      "PARTIALLY_APPROVED",
+      "CARRIER_CHECKED",
+      "REGISTERED"
+    ]
+  }
+]

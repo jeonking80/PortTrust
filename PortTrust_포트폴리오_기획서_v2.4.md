@@ -374,6 +374,7 @@
 - **동시성 및 결정론적 주의사항:**
   - Fabric은 CouchDB 리치 쿼리에서 반환된 키는 ReadSet에 넣지만 신규 삽입(phantom)을 감지하지 못하므로, **리치 쿼리 결과 건수로 `seq`를 계산하거나 진행 중 인계/정정 존재 여부를 검사하는 것을 금지**합니다. `activeHandover:{containerNo}`, `disputeSeq`, `correctionSeq`, `activeCorrectionId`, `supersededByHandoverId`는 모두 직접 `getState`/`putState`로 읽고 갱신하여 MVCC로 원자적 충돌을 감지합니다.
   - 체인코드 내 `new Date()`, `Math.random()`, 외부 HTTP 호출 **전면 금지**.
+  - 원장에 쓰는 값과 쓰기 함수의 응답은 키를 정렬한 정규화 JSON이어야 합니다. 같은 상태도 Peer마다(캐시와 CouchDB) 키 순서가 다르게 읽히므로, 읽은 순서로 다시 쓰면 양측 보증이 어긋납니다.
 
 ### 3.7.1 `api-monitor`의 독립 Gateway `qscc` 직접 호출 및 `COMMIT_HASH` 교차 비교
 - **독립 Gateway 2기 및 타 조직 우회(Failover) 차단:**
@@ -583,3 +584,8 @@ coverage/
 - 세 화면은 같은 출처(`localhost:4000`)에서 제공하고 `/{포털}/api/`만 해당 조직 API로 전달합니다. 세션 쿠키의 경로를 포털별로 좁혀 조직 간에 섞이지 않게 했습니다.
 - 현장 이상 판정 함수를 `shared/`로 옮겨 체인코드와 화면이 함께 씁니다. 판정 규칙은 그대로입니다.
 - 화면 규칙과 한계는 `docs/stage-3.md`에 정리했습니다.
+
+### 8.10 Stage 4 구현 반영 (v2.4 유지, 2026-12-29)
+- 원장에 쓰는 값과 쓰기 함수의 응답을 정규화 JSON으로 고정했습니다(3.7). 한쪽 Peer만 재시작되면 진행 중이던 인계의 보증이 계속 어긋나는 결함을 시나리오 5에서 찾아 고쳤습니다.
+- `scripts/verify-ledger-sync.ts`는 `scripts/verify-ledger-sync.sh`로 실행합니다.
+- 시나리오별 시험, 증적, 한계는 `docs/stage-4.md`에 정리했습니다.

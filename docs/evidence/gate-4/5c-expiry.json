@@ -1,0 +1,63 @@
+{
+  "lost": {
+    "ownerEnrollmentId": "term_op_01",
+    "requestId": "UNKNOWN-my844o3a-fa3e8bc0",
+    "txId": "708bd50b5c358f6bfb7cbdc595e943baf7bcabdfbe6de0d11d1138b9c5257905",
+    "status": "UNKNOWN",
+    "validationCode": null,
+    "errorCode": null,
+    "reconcileState": "IDLE",
+    "reconcileElapsedValidSec": 0,
+    "lastReconcileCheckedAt": null,
+    "createdAt": "2026-12-29T02:54:35.516Z",
+    "updatedAt": "2026-12-29T02:54:35.552Z"
+  },
+  "pausedFor12Sec": {
+    "ownerEnrollmentId": "term_op_01",
+    "requestId": "UNKNOWN-my844o3a-fa3e8bc0",
+    "txId": "708bd50b5c358f6bfb7cbdc595e943baf7bcabdfbe6de0d11d1138b9c5257905",
+    "status": "UNKNOWN",
+    "validationCode": null,
+    "errorCode": null,
+    "reconcileState": "PAUSED_PEER_UNAVAILABLE",
+    "reconcileElapsedValidSec": 0,
+    "lastReconcileCheckedAt": "2026-12-29T02:54:42.569Z",
+    "createdAt": "2026-12-29T02:54:35.516Z",
+    "updatedAt": "2026-12-29T02:54:42.569Z"
+  },
+  "expired": {
+    "ownerEnrollmentId": "term_op_01",
+    "requestId": "UNKNOWN-my844o3a-fa3e8bc0",
+    "txId": "708bd50b5c358f6bfb7cbdc595e943baf7bcabdfbe6de0d11d1138b9c5257905",
+    "status": "UNKNOWN_EXPIRED",
+    "validationCode": null,
+    "errorCode": "UNKNOWN_EXPIRED",
+    "reconcileState": "IDLE",
+    "reconcileElapsedValidSec": 15,
+    "lastReconcileCheckedAt": "2026-12-29T02:55:07.493Z",
+    "createdAt": "2026-12-29T02:54:35.516Z",
+    "updatedAt": "2026-12-29T02:55:07.493Z",
+    "error": {
+      "code": "UNKNOWN_EXPIRED",
+      "message": "제한 시간 안에 원장에서 거래를 찾지 못했습니다. 원장을 다시 확인하기 전에는 실패로 단정할 수 없습니다."
+    }
+  },
+  "rechecked": {
+    "ownerEnrollmentId": "term_op_01",
+    "requestId": "UNKNOWN-my844o3a-fa3e8bc0",
+    "txId": "708bd50b5c358f6bfb7cbdc595e943baf7bcabdfbe6de0d11d1138b9c5257905",
+    "status": "UNKNOWN_EXPIRED",
+    "validationCode": null,
+    "errorCode": "UNKNOWN_EXPIRED",
+    "reconcileState": "IDLE",
+    "reconcileElapsedValidSec": 15,
+    "lastReconcileCheckedAt": "2026-12-29T02:55:07.493Z",
+    "createdAt": "2026-12-29T02:54:35.516Z",
+    "updatedAt": "2026-12-29T02:55:07.493Z",
+    "error": {
+      "code": "UNKNOWN_EXPIRED",
+      "message": "제한 시간 안에 원장에서 거래를 찾지 못했습니다. 원장을 다시 확인하기 전에는 실패로 단정할 수 없습니다."
+    },
+    "lookup": "NOT_FOUND"
+  }
+}

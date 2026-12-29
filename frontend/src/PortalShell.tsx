@@ -93,10 +93,13 @@ function useLogin(login: Login) {
     setError(null);
     try {
       await login(userId, password);
+      return true;
     } catch (e) {
       setError((e as ApiFailure).message);
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
   return { busy, error, run };
 }
@@ -128,10 +131,10 @@ function SwitchAccount({ userId, login, remembered }: { userId: string; login: L
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState('');
   const { busy, error, run } = useLogin(login);
-  const start = () => {
+  const start = async () => {
     const known = remembered();
-    if (known) void run(userId, known);
-    else setAsking(true);
+    // 기억한 비밀번호로 전환하지 못하면 입력칸을 열어 이유를 보여준다.
+    if (!known || !(await run(userId, known))) setAsking(true);
   };
   if (!asking) return <button type="button" disabled={busy} onClick={start}>{userId}(으)로 전환</button>;
   return (

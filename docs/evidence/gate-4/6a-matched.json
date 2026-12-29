@@ -1,0 +1,37 @@
+{
+  "status": {
+    "checkedAt": "2026-12-29T02:53:00.339Z",
+    "peers": {
+      "terminal": {
+        "status": "UP",
+        "height": 34,
+        "headerHash": "b53f0f061b25e0d707832f98a2f56b312485210bb9e6ecc416c08838a5060ebd",
+        "commitHash": "d72a80bda92a301c5cc5dcae71b4fdfc80c0cc338021b22b54a289b24feeb9b9"
+      },
+      "carrier": {
+        "status": "UP",
+        "height": 34,
+        "headerHash": "b53f0f061b25e0d707832f98a2f56b312485210bb9e6ecc416c08838a5060ebd",
+        "commitHash": "d72a80bda92a301c5cc5dcae71b4fdfc80c0cc338021b22b54a289b24feeb9b9"
+      }
+    },
+    "ledger": {
+      "status": "MATCHED",
+      "comparedBlock": 33,
+      "heightDifferenceSec": 0
+    }
+  },
+  "verified": {
+    "exitCode": 0,
+    "output": [
+      "peer0.terminal UP   높이 34",
+      "  블록 헤더 해시 b53f0f061b25e0d707832f98a2f56b312485210bb9e6ecc416c08838a5060ebd",
+      "  COMMIT_HASH    d72a80bda92a301c5cc5dcae71b4fdfc80c0cc338021b22b54a289b24feeb9b9",
+      "peer0.carrier  UP   높이 34",
+      "  블록 헤더 해시 b53f0f061b25e0d707832f98a2f56b312485210bb9e6ecc416c08838a5060ebd",
+      "  COMMIT_HASH    d72a80bda92a301c5cc5dcae71b4fdfc80c0cc338021b22b54a289b24feeb9b9",
+      "판정: MATCHED (33번 블록 비교)",
+      "전체 대조: 0~33번 블록 34개 중 불일치 없음"
+    ]
+  }
+}

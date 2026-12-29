@@ -25,15 +25,23 @@ export interface Write {
 }
 
 const POLL_MS = 2_000;
+const UNSETTLED: readonly WriteState['phase'][] = ['sending', 'lost', 'tracking'];
 
 export function useWrite(onCommitted: (request: RequestView) => void): Write {
   const { portal, expire } = usePortal();
-  const [state, setState] = useState<WriteState>({ phase: 'idle' });
+  const [state, setShown] = useState<WriteState>({ phase: 'idle' });
+  // 화면이 다시 그려지기 전에도 중복 제출을 막을 수 있게 현재 단계를 따로 둔다.
+  const phase = useRef<WriteState['phase']>('idle');
+  // 화면을 떠난 뒤 도착한 결과로 이동하거나 다른 계정의 세션을 끝내지 않는다. 요청 자체는 '내 요청'에서 확인한다.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const setState = useCallback((next: WriteState) => { phase.current = next.phase; setShown(next); }, []);
   const attempt = useRef<{ requestId: string; path: string; body: object } | null>(null);
   const committed = useRef(onCommitted);
   useEffect(() => { committed.current = onCommitted; });
 
   const settle = useCallback((request: RequestView, note?: string) => {
+    if (!mounted.current) return;
     if (request.status === 'COMMITTED') {
       setState({ phase: 'committed', request });
       committed.current(request);
@@ -42,7 +50,7 @@ export function useWrite(onCommitted: (request: RequestView) => void): Write {
     } else {
       setState({ phase: 'failed', code: request.error!.code, message: request.error!.message });
     }
-  }, []);
+  }, [setState]);
 
   const send = useCallback(async () => {
     const { requestId, path, body } = attempt.current!;
@@ -50,13 +58,14 @@ export function useWrite(onCommitted: (request: RequestView) => void): Write {
     try {
       settle((await call<RequestView>(portal, 'POST', path, { json: body, requestId })).data);
     } catch (e) {
+      if (!mounted.current) return;
       const error = e as ApiFailure;
       if (isExpired(error)) return expire();
       // 서버 내부 오류는 거래를 제출한 뒤에 났을 수도 있다.
       if (error.code === NO_RESPONSE || error.code === 'INTERNAL_ERROR') setState({ phase: 'lost', requestId });
       else setState({ phase: 'failed', code: error.code, message: error.message });
     }
-  }, [portal, expire, settle]);
+  }, [portal, expire, settle, setState]);
 
   const request = state.phase === 'tracking' ? state.request : null;
   useEffect(() => {
@@ -73,27 +82,29 @@ export function useWrite(onCommitted: (request: RequestView) => void): Write {
       }
     }, POLL_MS);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [request, portal, expire, settle]);
+  }, [request, portal, expire, settle, setState]);
 
   return {
     state,
-    locked: state.phase === 'sending' || state.phase === 'lost' || state.phase === 'tracking',
+    locked: UNSETTLED.includes(state.phase),
     submit: (action, handoverId, path, body) => {
+      if (UNSETTLED.includes(phase.current)) return;
       attempt.current = { requestId: newRequestId(action, handoverId), path, body };
       void send();
     },
-    resend: () => void send(),
+    resend: () => { if (phase.current === 'lost') void send(); },
     reconcile: async () => {
       if (!request) return;
       try {
         const { data } = await call<RequestView & { lookup: string }>(portal, 'POST', `/requests/${request.requestId}/reconcile`);
         settle(data, LOOKUP[data.lookup]);
       } catch (error) {
+        if (!mounted.current) return;
         if (isExpired(error)) expire();
         else setState({ phase: 'tracking', request, note: (error as ApiFailure).message });
       }
     },
-    reset: () => setState({ phase: 'idle' }),
+    reset: () => { if (!UNSETTLED.includes(phase.current)) setState({ phase: 'idle' }); },
   };
 }
 

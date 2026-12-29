@@ -1,0 +1,30 @@
+[
+  {
+    "step": "(a) 원본",
+    "result": "VERIFIED"
+  },
+  {
+    "step": "(e) 같은 파일 재업로드",
+    "result": "기존 파일 유지(inode·수정 시각 동일)"
+  },
+  {
+    "step": "(b) 1바이트 추가",
+    "result": "MISMATCH"
+  },
+  {
+    "step": "(c) 변조 상태에서 원본 재업로드",
+    "result": "500 EVIDENCE_CORRUPTED_ON_DISK, 변조 파일 보존"
+  },
+  {
+    "step": "(c) 재업로드 거부 후",
+    "result": "MISMATCH"
+  },
+  {
+    "step": "(d) 파일 이동",
+    "result": "MISSING"
+  },
+  {
+    "step": "(e) 유실 후 재업로드",
+    "result": "VERIFIED"
+  }
+]

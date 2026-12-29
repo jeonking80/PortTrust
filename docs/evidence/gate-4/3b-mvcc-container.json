@@ -1,0 +1,117 @@
+[
+  {
+    "containerNo": "CSQU9446592",
+    "evidence": [
+      {
+        "fn": "RegisterHandover",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "8b371581688dd2cb13b9bb536bd5464a0b603a95bca35ebc5b5c89cdeaab323c",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "RegisterHandover",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "c63e133ce06dd390f067ba7e20fd46c307768ff09bbc0e9e61c173881bb30611",
+        "endorsedMsBeforeFirstSubmit": 3,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ]
+  },
+  {
+    "containerNo": "CSQU0243510",
+    "evidence": [
+      {
+        "fn": "RegisterHandover",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "758b68ff59ac506eefaefbec660e6ec3254a44e09794adab0ad0491252345695",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "RegisterHandover",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "89c175ceebc8317c13fe31788a11d807003d0c7f0ef018a14239a4dd222874d3",
+        "endorsedMsBeforeFirstSubmit": 8,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ]
+  },
+  {
+    "containerNo": "CSQU3563415",
+    "evidence": [
+      {
+        "fn": "RegisterHandover",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "57445454572ec430d418f2649e9cdd77d5625c51253a295e8185c4a168779c3c",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "RegisterHandover",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "9c85195564562e530a6689978e3ea6cdad18f38d23d1069e661f93bb1243887d",
+        "endorsedMsBeforeFirstSubmit": 1,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ]
+  },
+  {
+    "containerNo": "CSQU5651182",
+    "evidence": [
+      {
+        "fn": "RegisterHandover",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "ae2af8c75b558cdade402955d57c474fea514a8f825499928b527a766fa5e427",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "RegisterHandover",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "6e1a3624af3c194f36fc54a149fc7698eb7e8018ef52b3cc7370589ad179f4f0",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ]
+  },
+  {
+    "containerNo": "CSQU0670343",
+    "evidence": [
+      {
+        "fn": "RegisterHandover",
+        "http": 409,
+        "status": "INVALID_MVCC",
+        "validationCode": 11,
+        "txId": "5c30c0730456b07bb1c806910ba193768c0d76d40f41e3d8c855a0d550493444",
+        "endorsedMsBeforeFirstSubmit": 0,
+        "submittedMsAfterFirstSubmit": 1
+      },
+      {
+        "fn": "RegisterHandover",
+        "http": 200,
+        "status": "COMMITTED",
+        "validationCode": 0,
+        "txId": "ede134cfb19607c56bff678fd23874acc7b6a4f59c39ce148f6dfae8bcb0f0e7",
+        "endorsedMsBeforeFirstSubmit": 1,
+        "submittedMsAfterFirstSubmit": 0
+      }
+    ]
+  }
+]

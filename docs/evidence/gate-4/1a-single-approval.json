@@ -1,0 +1,32 @@
+{
+  "status": "PARTIALLY_APPROVED",
+  "approvals": {
+    "terminal": true,
+    "carrier": false
+  },
+  "endorsement": {
+    "txId": "57c07d3d57acda3d6128d7a49406adac3d2a8b0eb5f438a86431b7c645a73da2",
+    "terminal": {
+      "result": "FOUND",
+      "validationCode": 0,
+      "endorsingMsps": [
+        "CarrierOrgMSP",
+        "TerminalOrgMSP"
+      ],
+      "blockNumber": 6,
+      "headerHash": "d9b1e6d5ef0d263f4c5535f5f642736736b8aa503c60949ae64c219b118615bf",
+      "commitHash": "9406af02ed1153d6ef4f73032a37212b8b182f68a8fed874aba6ae01eb83ee5a"
+    },
+    "carrier": {
+      "result": "FOUND",
+      "validationCode": 0,
+      "endorsingMsps": [
+        "CarrierOrgMSP",
+        "TerminalOrgMSP"
+      ],
+      "blockNumber": 6,
+      "headerHash": "d9b1e6d5ef0d263f4c5535f5f642736736b8aa503c60949ae64c219b118615bf",
+      "commitHash": "9406af02ed1153d6ef4f73032a37212b8b182f68a8fed874aba6ae01eb83ee5a"
+    }
+  }
+}

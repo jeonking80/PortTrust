@@ -1,0 +1,272 @@
+[
+  {
+    "case": "로그인 없이 등록",
+    "expected": "401 UNAUTHENTICATED",
+    "actual": "401 UNAUTHENTICATED"
+  },
+  {
+    "case": "로그인 없이 조회",
+    "expected": "401 UNAUTHENTICATED",
+    "actual": "401 UNAUTHENTICATED"
+  },
+  {
+    "case": "토큰 없이 내부 경로 호출",
+    "expected": "401 UNAUTHENTICATED",
+    "actual": "401 UNAUTHENTICATED"
+  },
+  {
+    "case": "관제 계정의 쓰기",
+    "expected": "403 READ_ONLY_INSTANCE",
+    "actual": "403 READ_ONLY_INSTANCE"
+  },
+  {
+    "case": "터미널 감사자 인증서로 직접 취소",
+    "expected": "403 UNAUTHORIZED_ROLE",
+    "actual": "403 UNAUTHORIZED_ROLE"
+  },
+  {
+    "case": "운송사 감사자 인증서로 직접 확인",
+    "expected": "403 UNAUTHORIZED_ROLE",
+    "actual": "403 UNAUTHORIZED_ROLE"
+  },
+  {
+    "case": "운송사가 반출 등록",
+    "expected": "403 WRONG_MSP",
+    "actual": "403 WRONG_MSP"
+  },
+  {
+    "case": "터미널이 운송사 현장 확인",
+    "expected": "403 WRONG_MSP",
+    "actual": "403 WRONG_MSP"
+  },
+  {
+    "case": "운송사가 반출 취소",
+    "expected": "403 WRONG_MSP",
+    "actual": "403 WRONG_MSP"
+  },
+  {
+    "case": "미배정 기사의 현장 확인",
+    "expected": "403 UNASSIGNED_DRIVER",
+    "actual": "403 UNASSIGNED_DRIVER"
+  },
+  {
+    "case": "미배정 기사의 승인",
+    "expected": "403 UNASSIGNED_DRIVER",
+    "actual": "403 UNASSIGNED_DRIVER"
+  },
+  {
+    "case": "미배정 기사의 이의 제기",
+    "expected": "403 UNASSIGNED_DRIVER",
+    "actual": "403 UNASSIGNED_DRIVER"
+  },
+  {
+    "case": "미배정 기사의 정정 제안",
+    "expected": "403 UNASSIGNED_DRIVER",
+    "actual": "403 UNASSIGNED_DRIVER"
+  },
+  {
+    "case": "미배정 기사가 배정 기사의 성공한 요청 번호를 재사용",
+    "expected": "403 UNASSIGNED_DRIVER",
+    "actual": "403 UNASSIGNED_DRIVER"
+  },
+  {
+    "case": "진행 중인 컨테이너 중복 등록",
+    "expected": "409 CONTAINER_ALREADY_ACTIVE",
+    "actual": "409 CONTAINER_ALREADY_ACTIVE"
+  },
+  {
+    "case": "같은 인계 번호로 다시 등록",
+    "expected": "409 HANDOVER_ALREADY_EXISTS",
+    "actual": "409 HANDOVER_ALREADY_EXISTS"
+  },
+  {
+    "case": "체크디지트가 틀린 컨테이너",
+    "expected": "400 INVALID_INPUT",
+    "actual": "400 INVALID_INPUT"
+  },
+  {
+    "case": "취소되지 않은 인계를 대체해 등록",
+    "expected": "409 SUPERSEDE_NOT_ALLOWED",
+    "actual": "409 SUPERSEDE_NOT_ALLOWED"
+  },
+  {
+    "case": "업로드하지 않은 증빙으로 등록",
+    "expected": "400 EVIDENCE_NOT_UPLOADED",
+    "actual": "400 EVIDENCE_NOT_UPLOADED"
+  },
+  {
+    "case": "미신고 파손을 추가 파손이 아니라고 입력",
+    "expected": "400 INVALID_CHECK_INPUT",
+    "actual": "400 INVALID_CHECK_INPUT"
+  },
+  {
+    "case": "파손 없음과 추가 파손을 함께 입력",
+    "expected": "400 INVALID_CHECK_INPUT",
+    "actual": "400 INVALID_CHECK_INPUT"
+  },
+  {
+    "case": "봉인 훼손을 정상 확인으로 기록",
+    "expected": "409 CHECK_ABNORMAL_USE_DISPUTE",
+    "actual": "409 CHECK_ABNORMAL_USE_DISPUTE"
+  },
+  {
+    "case": "다른 봉인번호에 sealMatched=true를 위조",
+    "expected": "409 CHECK_ABNORMAL_USE_DISPUTE",
+    "actual": "409 CHECK_ABNORMAL_USE_DISPUTE"
+  },
+  {
+    "case": "추가 파손을 정상 확인으로 기록",
+    "expected": "409 CHECK_ABNORMAL_USE_DISPUTE",
+    "actual": "409 CHECK_ABNORMAL_USE_DISPUTE"
+  },
+  {
+    "case": "도어 이상을 정상 확인으로 기록",
+    "expected": "409 CHECK_ABNORMAL_USE_DISPUTE",
+    "actual": "409 CHECK_ABNORMAL_USE_DISPUTE"
+  },
+  {
+    "case": "현장 확인 전 승인",
+    "expected": "409 CARRIER_CHECK_REQUIRED",
+    "actual": "409 CARRIER_CHECK_REQUIRED"
+  },
+  {
+    "case": "다른 내용의 해시로 승인",
+    "expected": "409 PAYLOAD_HASH_MISMATCH",
+    "actual": "409 PAYLOAD_HASH_MISMATCH"
+  },
+  {
+    "case": "이미 승인한 기관의 재승인",
+    "expected": "409 ALREADY_APPROVED_BY_ORG",
+    "actual": "409 ALREADY_APPROVED_BY_ORG"
+  },
+  {
+    "case": "승인이 시작된 뒤 현장 확인 수정",
+    "expected": "409 PAYLOAD_FROZEN",
+    "actual": "409 PAYLOAD_FROZEN"
+  },
+  {
+    "case": "현장 확인 후 터미널의 일방 취소",
+    "expected": "409 CANCEL_NOT_ALLOWED_AFTER_CHECK",
+    "actual": "409 CANCEL_NOT_ALLOWED_AFTER_CHECK"
+  },
+  {
+    "case": "한쪽 승인 후 터미널의 일방 취소",
+    "expected": "409 CANCEL_NOT_ALLOWED_AFTER_CHECK",
+    "actual": "409 CANCEL_NOT_ALLOWED_AFTER_CHECK"
+  },
+  {
+    "case": "이상이 없는데 확인 전 이의 제기",
+    "expected": "400 NO_ABNORMALITY_FOR_DIRECT_DISPUTE",
+    "actual": "400 NO_ABNORMALITY_FOR_DIRECT_DISPUTE"
+  },
+  {
+    "case": "관찰 내용 없이 확인 전 이의 제기",
+    "expected": "400 INVALID_CHECK_INPUT",
+    "actual": "400 INVALID_CHECK_INPUT"
+  },
+  {
+    "case": "확인 전 터미널의 이의 제기",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "이의 제기 중 다시 이의 제기",
+    "expected": "409 ALREADY_DISPUTED",
+    "actual": "409 ALREADY_DISPUTED"
+  },
+  {
+    "case": "이의 제기 중 승인",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "이의 제기 중 취소",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "이의 제기 중 현장 확인",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "완료 전 분쟁을 완료 유지로 해소",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "분쟁이 아닌 인계에 정정 제안",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "완료된 인계 승인",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "완료된 인계 취소",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "취소된 인계 현장 확인",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "취소된 인계 이의 제기",
+    "expected": "409 INVALID_STATE_TRANSITION",
+    "actual": "409 INVALID_STATE_TRANSITION"
+  },
+  {
+    "case": "없는 인계 조회",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 인계 이력 조회",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 인계 현장 확인",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 인계 승인",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 인계 취소",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 인계 이의 제기",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 인계 정정 제안",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 정정 합의",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "없는 정정 철회",
+    "expected": "404 NOT_FOUND",
+    "actual": "404 NOT_FOUND"
+  },
+  {
+    "case": "정형화되지 않은 체인코드 예외",
+    "expected": "500 CHAINCODE_ERROR",
+    "actual": "500 CHAINCODE_ERROR"
+  }
+]

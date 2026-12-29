@@ -1,0 +1,17 @@
+{
+  "outcomes": {
+    "승인": [
+      "200 COMMITTED"
+    ],
+    "완료 승인": [
+      "200 COMMITTED"
+    ],
+    "정정 합의": [
+      "200 COMMITTED"
+    ]
+  },
+  "endorsementFailures": {
+    "whileRecovering": [],
+    "afterRecovery": []
+  }
+}

@@ -1,7 +1,7 @@
 // 원장 키와 읽기·쓰기. seq와 진행 중 여부는 항상 키를 직접 읽어 판단한다(리치 쿼리 사용 금지, 기획서 3.7).
 import type { Context } from 'fabric-contract-api';
 import type { Iterators } from 'fabric-shim-api';
-import type { CorrectionRecord, DisputeRecord, HandoverAsset } from '../../shared/src';
+import { canonicalize, type CorrectionRecord, type DisputeRecord, type HandoverAsset } from '../../shared/src';
 import { reject } from './errors';
 import { txTime } from './identity';
 
@@ -13,8 +13,12 @@ export async function read<T>(ctx: Context, key: string): Promise<T | null> {
   return bytes?.length ? (JSON.parse(Buffer.from(bytes).toString('utf8')) as T) : null;
 }
 
+/**
+ * 같은 상태도 Peer마다 JSON 키 순서가 다르게 읽힌다(캐시는 쓴 그대로, CouchDB는 정렬된 순서).
+ * 읽은 순서대로 다시 쓰면 양측 보증이 어긋나므로, 쓰는 값과 쓰는 함수의 응답은 항상 정규화한다.
+ */
 async function write(ctx: Context, key: string, value: unknown): Promise<void> {
-  await ctx.stub.putState(key, Buffer.from(JSON.stringify(value), 'utf8'));
+  await ctx.stub.putState(key, Buffer.from(canonicalize(value), 'utf8'));
 }
 
 export async function getHandover(ctx: Context, handoverId: string): Promise<HandoverAsset> {

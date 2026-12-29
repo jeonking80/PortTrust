@@ -1,0 +1,251 @@
+{
+  "before": {
+    "activeCorrectionId": null,
+    "approvals": {
+      "carrier": null,
+      "terminal": {
+        "approvedPayloadHash": "8c1ad98b4d1d4df7588a60d97fe6a785ffdc877c95ae4b4243f86c6963596298",
+        "certSubject": "x509::/C=US/ST=North Carolina/O=Hyperledger/OU=client/CN=term_op_01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.terminal",
+        "enrollmentId": "term_op_01",
+        "orgMsp": "TerminalOrgMSP",
+        "role": "terminal_operator",
+        "txId": "4f7a8dec8b6b82c0b799415d9c8c8bad4a295aa87782ad89ddcfdd7844740ab1",
+        "txProposalTime": "2026-12-29T02:52:04.959Z"
+      }
+    },
+    "assignedCarrierMsp": "CarrierOrgMSP",
+    "assignedDriverId": "carrier_drv_01",
+    "cancelReason": null,
+    "carrierCheck": {
+      "additionalDamage": false,
+      "checkedByDriverId": "carrier_drv_01",
+      "doorLockOk": true,
+      "exteriorDamage": false,
+      "notes": "",
+      "observedSealNo": "SL2026BUS001",
+      "reportedAt": null,
+      "sealIntact": true,
+      "sealMatched": true
+    },
+    "containerNo": "CSQU2250247",
+    "correctionSeq": 0,
+    "disputeSeq": 0,
+    "disputedFromStatus": null,
+    "docType": "handover",
+    "evidences": [
+      {
+        "contentAddressedKey": "terminal/a8/a8cddf2f2d5fa9986330d0eff93d69d01fafdcf9ac16f3791e3d6937085c7538",
+        "evidenceId": "EV-my841cw9-7b99c9fd",
+        "fileName": "현장 사진.jpg",
+        "mimeType": "image/jpeg",
+        "sha256Hash": "a8cddf2f2d5fa9986330d0eff93d69d01fafdcf9ac16f3791e3d6937085c7538",
+        "sizeBytes": 23,
+        "stage": "TERMINAL",
+        "txProposalTime": "2026-12-29T02:52:00.782Z",
+        "uploadedByMsp": "TerminalOrgMSP"
+      }
+    ],
+    "frozenPayloadHash": "8c1ad98b4d1d4df7588a60d97fe6a785ffdc877c95ae4b4243f86c6963596298",
+    "handoverId": "E2E-my841cvu-30d0b0e7",
+    "payloadFrozen": true,
+    "resolvedCorrectionId": null,
+    "sealNo": "SL2026BUS001",
+    "status": "PARTIALLY_APPROVED",
+    "supersededByHandoverId": null,
+    "supersedesHandoverId": null,
+    "terminalCheck": {
+      "doorLockOk": true,
+      "exteriorDamage": false,
+      "floorClean": true,
+      "notes": "이상 없음",
+      "reportedAt": null,
+      "sealIntact": true
+    },
+    "txProposalTime": "2026-12-29T02:52:00.782Z",
+    "updatedTxProposalTime": "2026-12-29T02:52:04.959Z",
+    "currentPayloadHash": "8c1ad98b4d1d4df7588a60d97fe6a785ffdc877c95ae4b4243f86c6963596298"
+  },
+  "after": {
+    "activeCorrectionId": null,
+    "approvals": {
+      "carrier": null,
+      "terminal": {
+        "approvedPayloadHash": "8c1ad98b4d1d4df7588a60d97fe6a785ffdc877c95ae4b4243f86c6963596298",
+        "certSubject": "x509::/C=US/ST=North Carolina/O=Hyperledger/OU=client/CN=term_op_01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.terminal",
+        "enrollmentId": "term_op_01",
+        "orgMsp": "TerminalOrgMSP",
+        "role": "terminal_operator",
+        "txId": "4f7a8dec8b6b82c0b799415d9c8c8bad4a295aa87782ad89ddcfdd7844740ab1",
+        "txProposalTime": "2026-12-29T02:52:04.959Z"
+      }
+    },
+    "assignedCarrierMsp": "CarrierOrgMSP",
+    "assignedDriverId": "carrier_drv_01",
+    "cancelReason": "CANCEL_BY_AGREEMENT: 현장 재확인",
+    "carrierCheck": {
+      "additionalDamage": false,
+      "checkedByDriverId": "carrier_drv_01",
+      "doorLockOk": true,
+      "exteriorDamage": false,
+      "notes": "",
+      "observedSealNo": "SL2026BUS001",
+      "reportedAt": null,
+      "sealIntact": true,
+      "sealMatched": true
+    },
+    "containerNo": "CSQU2250247",
+    "correctionSeq": 2,
+    "disputeSeq": 1,
+    "disputedFromStatus": "PARTIALLY_APPROVED",
+    "docType": "handover",
+    "evidences": [
+      {
+        "contentAddressedKey": "terminal/a8/a8cddf2f2d5fa9986330d0eff93d69d01fafdcf9ac16f3791e3d6937085c7538",
+        "evidenceId": "EV-my841cw9-7b99c9fd",
+        "fileName": "현장 사진.jpg",
+        "mimeType": "image/jpeg",
+        "sha256Hash": "a8cddf2f2d5fa9986330d0eff93d69d01fafdcf9ac16f3791e3d6937085c7538",
+        "sizeBytes": 23,
+        "stage": "TERMINAL",
+        "txProposalTime": "2026-12-29T02:52:00.782Z",
+        "uploadedByMsp": "TerminalOrgMSP"
+      }
+    ],
+    "frozenPayloadHash": "8c1ad98b4d1d4df7588a60d97fe6a785ffdc877c95ae4b4243f86c6963596298",
+    "handoverId": "E2E-my841cvu-30d0b0e7",
+    "payloadFrozen": true,
+    "resolvedCorrectionId": "E2E-my841cvu-30d0b0e7:2",
+    "sealNo": "SL2026BUS001",
+    "status": "CANCELLED",
+    "supersededByHandoverId": "E2E-my841prm-1a472621",
+    "supersedesHandoverId": null,
+    "terminalCheck": {
+      "doorLockOk": true,
+      "exteriorDamage": false,
+      "floorClean": true,
+      "notes": "이상 없음",
+      "reportedAt": null,
+      "sealIntact": true
+    },
+    "txProposalTime": "2026-12-29T02:52:00.782Z",
+    "updatedTxProposalTime": "2026-12-29T02:52:17.466Z",
+    "currentPayloadHash": "8c1ad98b4d1d4df7588a60d97fe6a785ffdc877c95ae4b4243f86c6963596298"
+  },
+  "replacement": {
+    "activeCorrectionId": null,
+    "approvals": {
+      "carrier": null,
+      "terminal": null
+    },
+    "assignedCarrierMsp": "CarrierOrgMSP",
+    "assignedDriverId": "carrier_drv_01",
+    "cancelReason": null,
+    "carrierCheck": null,
+    "containerNo": "CSQU2250247",
+    "correctionSeq": 0,
+    "disputeSeq": 0,
+    "disputedFromStatus": null,
+    "docType": "handover",
+    "evidences": [
+      {
+        "contentAddressedKey": "terminal/ed/ede4c94b2db7a37d5c936580e22dbbd5d4fec150e3a79370a1674e4c0845f8b9",
+        "evidenceId": "EV-my841prr-1a2bb00c",
+        "fileName": "현장 사진.jpg",
+        "mimeType": "image/jpeg",
+        "sha256Hash": "ede4c94b2db7a37d5c936580e22dbbd5d4fec150e3a79370a1674e4c0845f8b9",
+        "sizeBytes": 23,
+        "stage": "TERMINAL",
+        "txProposalTime": "2026-12-29T02:52:17.466Z",
+        "uploadedByMsp": "TerminalOrgMSP"
+      }
+    ],
+    "frozenPayloadHash": null,
+    "handoverId": "E2E-my841prm-1a472621",
+    "payloadFrozen": false,
+    "resolvedCorrectionId": null,
+    "sealNo": "SL2026BUS002",
+    "status": "REGISTERED",
+    "supersededByHandoverId": null,
+    "supersedesHandoverId": "E2E-my841cvu-30d0b0e7",
+    "terminalCheck": {
+      "doorLockOk": true,
+      "exteriorDamage": false,
+      "floorClean": true,
+      "notes": "이상 없음",
+      "reportedAt": null,
+      "sealIntact": true
+    },
+    "txProposalTime": "2026-12-29T02:52:17.466Z",
+    "updatedTxProposalTime": "2026-12-29T02:52:17.466Z",
+    "currentPayloadHash": "865792e6a6c83ef8d1e6d3f3a8d5e4521bd5852a18b759610d3d8cce6249f719"
+  },
+  "secondReplacement": "409 SUPERSEDE_NOT_ALLOWED",
+  "corrections": [
+    {
+      "correctionId": "E2E-my841cvu-30d0b0e7:1",
+      "counterPartyDecision": {
+        "certSubject": "x509::/C=US/ST=North Carolina/O=Hyperledger/OU=client/CN=carrier_drv_01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.carrier",
+        "decision": "REJECTED",
+        "enrollmentId": "carrier_drv_01",
+        "orgMsp": "CarrierOrgMSP",
+        "reason": "봉인 사진 필요",
+        "txId": "78a6bbefab1aa29178a46c353e19419df77701b5c56d1529452b3f43e5b1bc63",
+        "txProposalTime": "2026-12-29T02:52:11.215Z"
+      },
+      "docType": "correction",
+      "evidenceHash": null,
+      "proposedBy": {
+        "certSubject": "x509::/C=US/ST=North Carolina/O=Hyperledger/OU=client/CN=term_op_01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.terminal",
+        "enrollmentId": "term_op_01",
+        "orgMsp": "TerminalOrgMSP",
+        "txId": "7b75ffa07e8f018d99881a79f7b2d0243dfc1a242e7e30c6982218a9accba8ea",
+        "txProposalTime": "2026-12-29T02:52:09.121Z"
+      },
+      "proposedChanges": {
+        "adjustedFields": {
+          "sealNo": "SL2026BUS002"
+        },
+        "summary": "봉인번호 SL2026BUS002"
+      },
+      "reason": "현장 재확인",
+      "refHandoverId": "E2E-my841cvu-30d0b0e7",
+      "resolutionType": "CANCEL_BY_AGREEMENT",
+      "seq": 1,
+      "status": "CORRECTION_REJECTED",
+      "withdrawnBy": null
+    },
+    {
+      "correctionId": "E2E-my841cvu-30d0b0e7:2",
+      "counterPartyDecision": {
+        "certSubject": "x509::/C=US/ST=North Carolina/O=Hyperledger/OU=client/CN=carrier_drv_01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.carrier",
+        "decision": "APPROVED",
+        "enrollmentId": "carrier_drv_01",
+        "orgMsp": "CarrierOrgMSP",
+        "reason": "사유",
+        "txId": "20b48df45e7c6266209ea942805c7b2461f83946f9fd5f53c1492c4a7dcf6f0b",
+        "txProposalTime": "2026-12-29T02:52:15.380Z"
+      },
+      "docType": "correction",
+      "evidenceHash": null,
+      "proposedBy": {
+        "certSubject": "x509::/C=US/ST=North Carolina/O=Hyperledger/OU=client/CN=term_op_01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.terminal",
+        "enrollmentId": "term_op_01",
+        "orgMsp": "TerminalOrgMSP",
+        "txId": "e667230a6fa0d048fb4e4404cc74d8b76b343bf4cfe7d5c4e33a8c3e69a1ac1e",
+        "txProposalTime": "2026-12-29T02:52:13.328Z"
+      },
+      "proposedChanges": {
+        "adjustedFields": {
+          "sealNo": "SL2026BUS002"
+        },
+        "summary": "봉인번호 SL2026BUS002"
+      },
+      "reason": "현장 재확인",
+      "refHandoverId": "E2E-my841cvu-30d0b0e7",
+      "resolutionType": "CANCEL_BY_AGREEMENT",
+      "seq": 2,
+      "status": "CORRECTION_ACCEPTED",
+      "withdrawnBy": null
+    }
+  ]
+}

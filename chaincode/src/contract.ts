@@ -1,6 +1,6 @@
 import { Contract, type Context } from 'fabric-contract-api';
 import {
-  CARRIER_MSP, findAbnormalities, HANDOVER_STATUSES, isValidContainerNo, isValidSealNo, normalizeSealNo, payloadHash, TERMINAL_MSP,
+  canonicalize, CARRIER_MSP, findAbnormalities, HANDOVER_STATUSES, isValidContainerNo, isValidSealNo, normalizeSealNo, payloadHash, TERMINAL_MSP,
   type CorrectionRecord, type HandoverAsset, type HandoverStatus, type ObservedCheck, type ResolutionType,
 } from '../../shared/src';
 import { evaluateCheck } from './checks';
@@ -42,7 +42,7 @@ async function approve(ctx: Context, side: 'terminal' | 'carrier', id: string, e
     handover.status = 'PARTIALLY_APPROVED';
   }
   await putHandover(ctx, handover);
-  return JSON.stringify(handover);
+  return canonicalize(handover);
 }
 
 /** 정정 결정(승인·반려·철회)의 공통 검사. 검사 순서 ①~⑤를 지킨다. */
@@ -144,7 +144,7 @@ export class HandoverContract extends Contract {
       original.supersededByHandoverId = handoverId;
       await putHandover(ctx, original);
     }
-    return JSON.stringify(handover);
+    return canonicalize(handover);
   }
 
   async RecordCarrierCheck(ctx: Context, id: string, inputJson: string): Promise<string> {
@@ -172,7 +172,7 @@ export class HandoverContract extends Contract {
     handover.evidences.push(...evidences);
     handover.status = 'CARRIER_CHECKED';
     await putHandover(ctx, handover);
-    return JSON.stringify(handover);
+    return canonicalize(handover);
   }
 
   async ApproveByTerminal(ctx: Context, handoverId: string, expectedPayloadHash: string): Promise<string> {
@@ -197,7 +197,7 @@ export class HandoverContract extends Contract {
     handover.cancelReason = reason;
     await releaseContainer(ctx, handover);
     await putHandover(ctx, handover);
-    return JSON.stringify(handover);
+    return canonicalize(handover);
   }
 
   async RaiseDispute(ctx: Context, id: string, inputJson: string): Promise<string> {
@@ -238,7 +238,7 @@ export class HandoverContract extends Contract {
     };
     await putDispute(ctx, dispute);
     await putHandover(ctx, handover);
-    return JSON.stringify(dispute);
+    return canonicalize(dispute);
   }
 
   async ProposeCorrection(ctx: Context, id: string, inputJson: string): Promise<string> {
@@ -285,7 +285,7 @@ export class HandoverContract extends Contract {
     };
     await putCorrection(ctx, correction);
     await putHandover(ctx, handover);
-    return JSON.stringify(correction);
+    return canonicalize(correction);
   }
 
   /** 승인 의견은 선택이다. */
@@ -305,7 +305,7 @@ export class HandoverContract extends Contract {
     correction.counterPartyDecision = { ...actorOf(caller), decision: 'APPROVED', reason };
     await putCorrection(ctx, correction);
     await putHandover(ctx, handover);
-    return JSON.stringify(correction);
+    return canonicalize(correction);
   }
 
   async RejectCorrection(ctx: Context, correctionId: string, reasonText: string): Promise<string> {
@@ -315,7 +315,7 @@ export class HandoverContract extends Contract {
     correction.counterPartyDecision = { ...actorOf(caller), decision: 'REJECTED', reason };
     await putCorrection(ctx, correction);
     await putHandover(ctx, handover);
-    return JSON.stringify(correction);
+    return canonicalize(correction);
   }
 
   async WithdrawCorrection(ctx: Context, correctionId: string, reasonText: string): Promise<string> {
@@ -325,7 +325,7 @@ export class HandoverContract extends Contract {
     correction.withdrawnBy = { ...actorOf(caller), reason: reason as string };
     await putCorrection(ctx, correction);
     await putHandover(ctx, handover);
-    return JSON.stringify(correction);
+    return canonicalize(correction);
   }
 
   // 아래는 읽기 전용이다.

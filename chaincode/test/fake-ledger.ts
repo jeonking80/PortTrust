@@ -21,6 +21,12 @@ const iterate = (items: unknown[]) => {
   };
 };
 
+const reversed = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(reversed);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(Object.entries(value).reverse().map(([k, v]) => [k, reversed(v)]));
+};
+
 export class FakeLedger {
   readonly state = new Map<string, string>();
   readonly history: { key: string; txId: string; value: string }[] = [];
@@ -28,13 +34,30 @@ export class FakeLedger {
   private readonly contract = new HandoverContract();
   private txCount = 0;
 
+  /**
+   * 두 Peer가 같은 값을 다른 키 순서로 읽어도(캐시와 CouchDB) 쓰기와 응답이 바이트까지 같아야 양측 보증이 성립한다.
+   * 그래서 쓰는 거래는 키 순서를 뒤집은 상태로 한 번 더 실행해 비교한다.
+   */
   async invoke(user: User, fn: Fn, ...args: string[]): Promise<any> {
-    const writes = new Map<string, string>();
     const n = ++this.txCount;
+    const { result, writes } = await this.endorse(n, (value) => value, user, fn, args);
+    if (writes.size) {
+      const other = await this.endorse(n, (value) => JSON.stringify(reversed(JSON.parse(value))), user, fn, args);
+      expect({ result: other.result, writes: [...other.writes] }).toEqual({ result, writes: [...writes] });
+    }
+    for (const [key, value] of writes) {
+      this.state.set(key, value);
+      this.history.push({ key, txId: `tx-${n}`, value });
+    }
+    return JSON.parse(result);
+  }
+
+  private async endorse(n: number, stored: (value: string) => string, user: User, fn: Fn, args: string[]) {
+    const writes = new Map<string, string>();
     const stub = {
       getTxID: () => `tx-${n}`,
       getDateTimestamp: () => new Date(Date.UTC(2026, 11, 28, 1, 0, n)),
-      getState: async (key: string) => Buffer.from(this.state.get(key) ?? ''),
+      getState: async (key: string) => Buffer.from(this.state.has(key) ? stored(this.state.get(key)!) : ''),
       putState: async (key: string, value: Uint8Array) => { writes.set(key, Buffer.from(value).toString()); },
       deleteState: async () => { throw new Error('deleteState는 금지되어 있습니다.'); },
       getHistoryForKey: async (key: string) =>
@@ -54,12 +77,7 @@ export class FakeLedger {
     };
     const method = this.contract[fn] as (ctx: Context, ...a: string[]) => Promise<string>;
     if (args.length !== method.length - 1) throw new Error(`Expected ${method.length - 1} parameters, but ${args.length} have been supplied`);
-    const result = await method.call(this.contract, { stub, clientIdentity } as unknown as Context, ...args);
-    for (const [key, value] of writes) {
-      this.state.set(key, value);
-      this.history.push({ key, txId: `tx-${n}`, value });
-    }
-    return JSON.parse(result);
+    return { result: await method.call(this.contract, { stub, clientIdentity } as unknown as Context, ...args), writes };
   }
 
   get(key: string): any {

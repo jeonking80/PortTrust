@@ -196,6 +196,12 @@ function Corrections({ items }: { items: CorrectionRecord[] }) {
   );
 }
 
+/** 펼친 거래만 원장에 묻는다. */
+function LookupOnOpen({ txId }: { txId: string }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={(e) => setOpen(e.currentTarget.open)}><summary>원장 조회</summary>{open && <LedgerLookup txId={txId} />}</details>;
+}
+
 function Timeline({ events }: { events: ReturnType<typeof buildTimeline> }) {
   const { portal } = usePortal();
   return (
@@ -212,7 +218,7 @@ function Timeline({ events }: { events: ReturnType<typeof buildTimeline> }) {
               {e.reportedAt !== undefined && <><dt>현장 신고 시각</dt><dd>{e.reportedAt ? <Time iso={e.reportedAt} /> : '신고하지 않음'}</dd></>}
               <dt>거래 ID</dt><dd><Hash value={e.txId} /></dd>
             </dl>
-            {portal === 'monitor' && <details><summary>원장 조회</summary><LedgerLookup txId={e.txId} /></details>}
+            {portal === 'monitor' && <LookupOnOpen txId={e.txId} />}
           </li>
         ))}
       </ol>

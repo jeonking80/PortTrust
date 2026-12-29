@@ -1,0 +1,255 @@
+{
+  "refused": [
+    {
+      "http": 503,
+      "status": "FAILED_ENDORSEMENT"
+    },
+    {
+      "http": 503,
+      "status": "FAILED_ENDORSEMENT"
+    },
+    {
+      "http": 503,
+      "status": "FAILED_ENDORSEMENT"
+    }
+  ],
+  "series": [
+    {
+      "sec": 0,
+      "terminal": 36,
+      "carrier": 36,
+      "ledger": "MATCHED",
+      "event": "정상"
+    },
+    {
+      "sec": 0.4,
+      "terminal": 36,
+      "carrier": "DOWN",
+      "ledger": "UNAVAILABLE"
+    },
+    {
+      "sec": 35,
+      "terminal": 38,
+      "carrier": "DOWN",
+      "ledger": "UNAVAILABLE",
+      "event": "운송사 Peer가 멈춘 동안 블록 2개 생성"
+    },
+    {
+      "sec": 35.5,
+      "terminal": 38,
+      "carrier": "DOWN",
+      "ledger": "UNAVAILABLE"
+    },
+    {
+      "sec": 36,
+      "terminal": 38,
+      "carrier": "DOWN",
+      "ledger": "UNAVAILABLE"
+    },
+    {
+      "sec": 36.5,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 36.5,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 37,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 37.6,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 38.1,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 38.6,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 39.1,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 39.6,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 40.1,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 40.6,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 41.2,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNCING"
+    },
+    {
+      "sec": 41.7,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 42.7,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED",
+      "event": "Orderer 복구"
+    },
+    {
+      "sec": 42.8,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 43.3,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 43.8,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 44.3,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 44.8,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 45.3,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 45.8,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 46.4,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 46.9,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 47.4,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 47.9,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 48.4,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 48.9,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 49.4,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 50,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 50.5,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 51,
+      "terminal": 38,
+      "carrier": 36,
+      "ledger": "SYNC_STALLED"
+    },
+    {
+      "sec": 51.5,
+      "terminal": 38,
+      "carrier": 38,
+      "ledger": "MATCHED"
+    },
+    {
+      "sec": 61.9,
+      "terminal": 40,
+      "carrier": 40,
+      "ledger": "MATCHED"
+    }
+  ],
+  "verifiedWhileDown": {
+    "exitCode": 1,
+    "output": [
+      "peer0.terminal UP   높이 36",
+      "  블록 헤더 해시 -",
+      "  COMMIT_HASH    -",
+      "peer0.carrier  DOWN 높이 -",
+      "  블록 헤더 해시 -",
+      "  COMMIT_HASH    -",
+      "판정: UNAVAILABLE"
+    ]
+  }
+}

@@ -272,6 +272,24 @@ describe('로그인', () => {
     expect(page.sent.filter((s) => s.path.endsWith('/login'))).toHaveLength(4);
   });
 
+  test('기억한 비밀번호로 전환하지 못하면 이유를 보여준다', async () => {
+    let down = false;
+    open('/carrier', {
+      'GET /carrier/api/auth/me': () => apiError(401, 'UNAUTHENTICATED') as any,
+      'GET /carrier/api/handovers?status=': () => [200, { items: [], nextBookmark: null }],
+      'POST /carrier/api/auth/login': (s) => (down ? 'network-error' : [200, { userId: s.body.userId, enrollmentId: s.body.userId }]),
+    });
+    await user.type(await screen.findByLabelText(/^비밀번호/), 'pw');
+    await click('로그인');
+    await click('driver02(으)로 전환');
+    await user.type(screen.getByLabelText('driver02 비밀번호'), 'pw');
+    await click('전환');
+    down = true;
+    await click('driver01(으)로 전환');
+    await screen.findByText('서버의 응답을 받지 못했습니다.');
+    expect(screen.getByText('(driver02)')).toBeTruthy();
+  });
+
   test('다른 탭에서 계정이 바뀌면 화면의 계정도 바뀐다', async () => {
     let me = 'carrier_drv_01';
     open('/carrier', {
@@ -309,6 +327,31 @@ describe('관제', () => {
     expect(screen.queryByText('MATCHED')).toBeNull();
   });
 
+  test.each(['MATCHED', 'SYNCING', 'SYNC_STALLED', 'DIVERGED', 'UNAVAILABLE'])('원장 상태 %s를 그대로 표시한다', async (name) => {
+    open('/monitor', {
+      ...base,
+      'GET /monitor/api/monitor/status': () => [200, status(name)],
+      'GET /monitor/api/monitor/requests': () => [200, { terminal: { available: true, items: [] }, carrier: { available: true, items: [] } }],
+    });
+    await screen.findByText(name);
+    expect(screen.queryAllByText(/^(MATCHED|SYNCING|SYNC_STALLED|DIVERGED|UNAVAILABLE)$/)).toHaveLength(1);
+  });
+
+  test('이력의 거래는 펼친 것만 원장에 묻는다', async () => {
+    const txIds = ['1', '2', '3'].map((c) => c.repeat(64));
+    const page = open('/monitor/handovers/H-1', {
+      [`GET /monitor${H}`]: () => [200, handover()],
+      [`GET /monitor${H}/history`]: () => [200, txIds.map((txId) => ({ txId, txProposalTime: time(0), value: handover() }))],
+      ...Object.fromEntries(txIds.map((txId) => [`GET /monitor/api/ledger/transactions/${txId}`,
+        () => [200, { txId, terminal: { result: 'NOT_FOUND' }, carrier: { result: 'NOT_FOUND' } }]])),
+    } as never);
+    const asked = () => page.sent.map((s) => s.path.split('/transactions/')[1]).filter(Boolean);
+    await screen.findAllByText('거래 없음');
+    expect(asked()).toEqual([txIds[0]]); // 상단의 마지막 거래 검증
+    await user.click(screen.getAllByText('원장 조회')[1]);
+    await waitFor(() => expect(asked()).toEqual([txIds[0], txIds[1]]));
+  });
+
   test('한쪽 API가 멈춰도 다른 쪽 요청을 보여주고, 원장 조회는 읽기만 한다', async () => {
     const txId = 'e'.repeat(64);
     const page = open('/monitor', {
@@ -337,4 +380,24 @@ describe('관제', () => {
     for (const text of ['원본과 일치', '변조 의심', '파일 없음']) await screen.findByText(text);
     expect(screen.queryByText('할 수 있는 작업')).toBeNull();
   });
+});
+
+test('보낸 뒤 화면을 떠나면, 늦게 도착한 결과가 화면을 옮기지 않는다', async () => {
+  let reply!: (r: [number, unknown]) => void;
+  open('/terminal/new', {
+    'POST /terminal/api/evidences?fileName=a.png': () => [201, photo],
+    'POST /terminal/api/handovers': () => new Promise((resolve) => { reply = resolve; }),
+    'GET /terminal/api/handovers?status=': () => [200, { items: [], nextBookmark: null }],
+  });
+  await user.type(await screen.findByLabelText(/^컨테이너 번호/), 'CSQU3054383');
+  await user.type(screen.getByRole('textbox', { name: /^봉인번호/ }), 'SL2026BUS001');
+  for (const name of ['없음', '정상', '온전', '깨끗함']) await user.click(screen.getByLabelText(name));
+  await upload(/현장 증빙/);
+  await screen.findByText('a.png');
+  await click('등록');
+  await user.click(screen.getByRole('link', { name: '인계 목록' }));
+  await screen.findByText('해당하는 인계가 없습니다.');
+  await act(async () => reply([200, requestView()]));
+  await advance(100);
+  expect(screen.getByText('해당하는 인계가 없습니다.')).toBeTruthy();
 });

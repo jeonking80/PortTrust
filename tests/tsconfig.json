@@ -1,0 +1,13 @@
+{
+  "extends": "../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "typeRoots": ["../backend/node_modules/@types"],
+    "paths": {
+      "playwright-core": ["../scripts/gate-3/node_modules/playwright-core"],
+      "*": ["../backend/node_modules/*", "../backend/node_modules/@types/*"]
+    }
+  },
+  "include": ["e2e", "unit", "support", "../scripts/verify-ledger-sync.ts"]
+}

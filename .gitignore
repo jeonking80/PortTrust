@@ -33,3 +33,6 @@ network/organizations/
 
 # Stage 2 시연용 로그인 비밀번호
 network/demo-accounts.txt
+
+# Stage 4 시험 결과 (확정본은 docs/evidence에 둔다)
+tests/results/

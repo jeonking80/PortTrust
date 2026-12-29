@@ -1,0 +1,47 @@
+{
+  "reply": {
+    "http": 409,
+    "body": {
+      "ownerEnrollmentId": "term_op_01",
+      "requestId": "R-my8419oj-0a49554a",
+      "txId": "6adffa73ab9ec5e73b3318e5b3b25aea7434147aad0f9e8eca9dea429d8a5587",
+      "status": "INVALID_MVCC",
+      "validationCode": 11,
+      "errorCode": "INVALID_MVCC",
+      "reconcileState": "IDLE",
+      "reconcileElapsedValidSec": 0,
+      "lastReconcileCheckedAt": null,
+      "createdAt": "2026-12-29T02:51:56.611Z",
+      "updatedAt": "2026-12-29T02:52:02.727Z",
+      "error": {
+        "code": "INVALID_MVCC",
+        "message": "같은 데이터를 바꾸는 다른 거래가 먼저 처리되었습니다. 최신 내용을 확인한 뒤 다시 시도하세요."
+      }
+    }
+  },
+  "ledger": {
+    "txId": "6adffa73ab9ec5e73b3318e5b3b25aea7434147aad0f9e8eca9dea429d8a5587",
+    "terminal": {
+      "result": "FOUND",
+      "validationCode": 11,
+      "endorsingMsps": [
+        "CarrierOrgMSP",
+        "TerminalOrgMSP"
+      ],
+      "blockNumber": 13,
+      "headerHash": "cbdfb36f22d012a0813c0cf413c744e647004740f9ba4c4d20de4b624113fdde",
+      "commitHash": "557856ce514508428fdd37e3dcd18a44d80b8f1536a29586dc9cf48cfe78b4ac"
+    },
+    "carrier": {
+      "result": "FOUND",
+      "validationCode": 11,
+      "endorsingMsps": [
+        "CarrierOrgMSP",
+        "TerminalOrgMSP"
+      ],
+      "blockNumber": 13,
+      "headerHash": "cbdfb36f22d012a0813c0cf413c744e647004740f9ba4c4d20de4b624113fdde",
+      "commitHash": "557856ce514508428fdd37e3dcd18a44d80b8f1536a29586dc9cf48cfe78b4ac"
+    }
+  }
+}
