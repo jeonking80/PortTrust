@@ -589,3 +589,8 @@ coverage/
 - 원장에 쓰는 값과 쓰기 함수의 응답을 정규화 JSON으로 고정했습니다(3.7). 한쪽 Peer만 재시작되면 진행 중이던 인계의 보증이 계속 어긋나는 결함을 시나리오 5에서 찾아 고쳤습니다.
 - `scripts/verify-ledger-sync.ts`는 `scripts/verify-ledger-sync.sh`로 실행합니다.
 - 시나리오별 시험, 증적, 한계는 `docs/stage-4.md`에 정리했습니다.
+
+### 8.11 Stage 5 구현 반영 (v2.4 유지, 2026-12-29)
+- 공개 `README.md`, 시연 영상(`docs/demo/`), 공개 전 점검(`scripts/audit.sh`)을 추가했습니다.
+- 체인코드 단위 테스트가 모든 쓰기 거래에서 리치 쿼리를 부르지 않는지 확인합니다(3.7).
+- 완료 기준(6.2) 대조표는 `docs/stage-5.md`에 있습니다. WSL2 + Docker Desktop 실행은 미확인입니다.

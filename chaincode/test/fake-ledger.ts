@@ -40,8 +40,11 @@ export class FakeLedger {
    */
   async invoke(user: User, fn: Fn, ...args: string[]): Promise<any> {
     const n = ++this.txCount;
+    const queriesBefore = this.queries.length;
     const { result, writes } = await this.endorse(n, (value) => value, user, fn, args);
     if (writes.size) {
+      // 리치 쿼리는 동시에 추가된 기록을 놓치므로 쓰는 거래의 판단에 쓰면 안 된다(기획서 3.7).
+      expect(this.queries.length).toBe(queriesBefore);
       const other = await this.endorse(n, (value) => JSON.stringify(reversed(JSON.parse(value))), user, fn, args);
       expect({ result: other.result, writes: [...other.writes] }).toEqual({ result, writes: [...writes] });
     }

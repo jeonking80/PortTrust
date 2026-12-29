@@ -13,9 +13,12 @@ rm -rf "$ROOT/tests/results"
 (cd "$ROOT/scripts/gate-3" && npm ci --no-audit --no-fund >/dev/null) & BROWSER=$!
 "$ROOT/scripts/network-up.sh"
 "$ROOT/scripts/deploy-cc.sh" "$ROOT/chaincode" porttrust 1.0
-wait $BACKEND || die "backend 테스트 실패"
-wait $FRONTEND || die "frontend 테스트 실패"
-wait $BROWSER || die "브라우저 시험 도구 설치 실패"
+# 하나가 실패해도 나머지 설치가 중간에 끊기지 않게 모두 끝난 뒤 판단한다.
+FAILED=""
+wait $BACKEND || FAILED+=" backend"
+wait $FRONTEND || FAILED+=" frontend"
+wait $BROWSER || FAILED+=" 브라우저 도구"
+[ -z "$FAILED" ] || die "설치 또는 테스트 실패:$FAILED"
 # 만료(기본 180초)와 동기화 정체(기본 30초)까지 기다리는 시간을 줄인다.
 TX_RECONCILE_TIMEOUT_SEC=10 SYNC_STALL_THRESHOLD_SEC=5 "$ROOT/scripts/api-up.sh"
 "$ROOT/scripts/web-up.sh"

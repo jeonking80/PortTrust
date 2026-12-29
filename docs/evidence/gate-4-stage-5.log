@@ -1,0 +1,127 @@
+Test Suites: 1 passed, 1 total
+Tests:       23 passed, 23 total
+Time:        1.016 s
+Test Suites: 1 passed, 1 total
+Tests:       78 passed, 78 total
+Time:        1.233 s, estimated 2 s
+[확인] 체인코드 빌드 완료: chaincode/dist/index.js
+[확인] Fabric CA 3기 기동, 계정 발급 완료
+ RUN  v5.1.2 frontend
+[확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
+Test Suites: 5 passed, 5 total
+Tests:       91 passed, 91 total
+Time:        5.588 s
+ Test Files  3 passed (3)
+      Tests  42 passed (42)
+   Start at  03:21:00
+   Duration  15.21s (tests 71%, environment 15%, import 7%, transform 7%)
+[확인] 체인코드 porttrust 1.0 배포(순번 1), 보증 정책 AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')
+[확인] API 3기 기동: api-terminal :4001, api-carrier :4002, api-monitor :4003
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+[확인] 웹 화면 기동: http://localhost:4000
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+PASS ../tests/e2e/single-approval.test.ts (17.836 s)
+  ✓ (a) 터미널만 승인하면 양측 Peer가 보증했어도 PARTIALLY_APPROVED에 머문다 (6572 ms)
+  ✓ (b) 한쪽 Peer만 보증한 등록과 승인은 커밋 검증에서 코드 10으로 무효가 되고 HTTP 422다 (8566 ms)
+PASS ../tests/e2e/mvcc-barrier.test.ts (20.005 s)
+  ✓ 같은 인계를 양측이 동시에 승인하면 항상 1건만 커밋된다 (5회) (8868 ms)
+  ✓ 같은 컨테이너를 동시에 등록하면 항상 1건만 커밋된다 (5회) (2334 ms)
+  ✓ 보증만 받아 둔 등록은, 그 사이 같은 컨테이너가 등록·취소되었으면 늦게 제출해도 무효다 (6227 ms)
+PASS ../tests/e2e/evidence-integrity.test.ts (7.733 s)
+  ✓ VERIFIED → MISMATCH → 덮어쓰기 차단 → MISSING → 재업로드 → VERIFIED (7622 ms)
+PASS ../tests/unit/monitor-sync.test.ts
+  ✓ 같은 높이에서 모든 값이 같으면 MATCHED이고, 비교한 값은 qscc가 준 COMMIT_HASH다 (7 ms)
+  ✓ DIVERGED: 같은 높이인데 COMMIT_HASH만 다르다 (블록은 같고 검증 결과·상태 반영이 다름) (4 ms)
+  ✓ DIVERGED: 같은 높이인데 블록 내용이 다르다 (2 ms)
+  ✓ DIVERGED: 높이가 달라도 공통 최소 높이의 값이 다르면 동기화 중으로 보지 않는다 (1 ms)
+  ✓ SYNC_STALLED: 공통 구간은 같지만 높이 차이가 30초 이상 이어진다 (19 ms)
+  ✓ 한쪽이 응답하지 않으면 남은 쪽만으로 MATCHED라고 하지 않는다 (1 ms)
+PASS ../tests/e2e/access-and-state.test.ts (16.864 s)
+  ✓ 로그인 없이 등록 → 401 UNAUTHENTICATED (4 ms)
+  ✓ 로그인 없이 조회 → 401 UNAUTHENTICATED (8 ms)
+  ✓ 토큰 없이 내부 경로 호출 → 401 UNAUTHENTICATED (5 ms)
+  ✓ 관제 계정의 쓰기 → 403 READ_ONLY_INSTANCE (5 ms)
+  ✓ 터미널 감사자 인증서로 직접 취소 → 403 UNAUTHORIZED_ROLE (75 ms)
+  ✓ 운송사 감사자 인증서로 직접 확인 → 403 UNAUTHORIZED_ROLE (19 ms)
+  ✓ 운송사가 반출 등록 → 403 WRONG_MSP (23 ms)
+  ✓ 터미널이 운송사 현장 확인 → 403 WRONG_MSP (15 ms)
+  ✓ 운송사가 반출 취소 → 403 WRONG_MSP (13 ms)
+  ✓ 미배정 기사의 현장 확인 → 403 UNASSIGNED_DRIVER (26 ms)
+  ✓ 미배정 기사의 승인 → 403 UNASSIGNED_DRIVER (22 ms)
+  ✓ 미배정 기사의 이의 제기 → 403 UNASSIGNED_DRIVER (22 ms)
+  ✓ 미배정 기사의 정정 제안 → 403 UNASSIGNED_DRIVER (42 ms)
+  ✓ 미배정 기사가 배정 기사의 성공한 요청 번호를 재사용 → 403 UNASSIGNED_DRIVER (18 ms)
+  ✓ 진행 중인 컨테이너 중복 등록 → 409 CONTAINER_ALREADY_ACTIVE (25 ms)
+  ✓ 같은 인계 번호로 다시 등록 → 409 HANDOVER_ALREADY_EXISTS (25 ms)
+  ✓ 체크디지트가 틀린 컨테이너 → 400 INVALID_INPUT (25 ms)
+  ✓ 취소되지 않은 인계를 대체해 등록 → 409 SUPERSEDE_NOT_ALLOWED (35 ms)
+  ✓ 업로드하지 않은 증빙으로 등록 → 400 EVIDENCE_NOT_UPLOADED (9 ms)
+  ✓ 미신고 파손을 추가 파손이 아니라고 입력 → 400 INVALID_CHECK_INPUT (20 ms)
+  ✓ 파손 없음과 추가 파손을 함께 입력 → 400 INVALID_CHECK_INPUT (20 ms)
+  ✓ 봉인 훼손을 정상 확인으로 기록 → 409 CHECK_ABNORMAL_USE_DISPUTE (14 ms)
+  ✓ 다른 봉인번호에 sealMatched=true를 위조 → 409 CHECK_ABNORMAL_USE_DISPUTE (24 ms)
+  ✓ 추가 파손을 정상 확인으로 기록 → 409 CHECK_ABNORMAL_USE_DISPUTE (15 ms)
+  ✓ 도어 이상을 정상 확인으로 기록 → 409 CHECK_ABNORMAL_USE_DISPUTE (25 ms)
+  ✓ 현장 확인 전 승인 → 409 CARRIER_CHECK_REQUIRED (37 ms)
+  ✓ 다른 내용의 해시로 승인 → 409 PAYLOAD_HASH_MISMATCH (36 ms)
+  ✓ 이미 승인한 기관의 재승인 → 409 ALREADY_APPROVED_BY_ORG (40 ms)
+  ✓ 승인이 시작된 뒤 현장 확인 수정 → 409 PAYLOAD_FROZEN (28 ms)
+  ✓ 현장 확인 후 터미널의 일방 취소 → 409 CANCEL_NOT_ALLOWED_AFTER_CHECK (30 ms)
+  ✓ 한쪽 승인 후 터미널의 일방 취소 → 409 CANCEL_NOT_ALLOWED_AFTER_CHECK (21 ms)
+  ✓ 이상이 없는데 확인 전 이의 제기 → 400 NO_ABNORMALITY_FOR_DIRECT_DISPUTE (24 ms)
+  ✓ 관찰 내용 없이 확인 전 이의 제기 → 400 INVALID_CHECK_INPUT (16 ms)
+  ✓ 확인 전 터미널의 이의 제기 → 409 INVALID_STATE_TRANSITION (14 ms)
+  ✓ 이의 제기 중 다시 이의 제기 → 409 ALREADY_DISPUTED (13 ms)
+  ✓ 이의 제기 중 승인 → 409 INVALID_STATE_TRANSITION (15 ms)
+  ✓ 이의 제기 중 취소 → 409 INVALID_STATE_TRANSITION (20 ms)
+  ✓ 이의 제기 중 현장 확인 → 409 INVALID_STATE_TRANSITION (14 ms)
+  ✓ 완료 전 분쟁을 완료 유지로 해소 → 409 INVALID_STATE_TRANSITION (14 ms)
+  ✓ 분쟁이 아닌 인계에 정정 제안 → 409 INVALID_STATE_TRANSITION (17 ms)
+  ✓ 완료된 인계 승인 → 409 INVALID_STATE_TRANSITION (15 ms)
+  ✓ 완료된 인계 취소 → 409 INVALID_STATE_TRANSITION (13 ms)
+  ✓ 취소된 인계 현장 확인 → 409 INVALID_STATE_TRANSITION (17 ms)
+  ✓ 취소된 인계 이의 제기 → 409 INVALID_STATE_TRANSITION (16 ms)
+  ✓ 없는 인계 조회 → 404 NOT_FOUND (19 ms)
+  ✓ 없는 인계 이력 조회 → 404 NOT_FOUND (19 ms)
+  ✓ 없는 인계 현장 확인 → 404 NOT_FOUND (20 ms)
+  ✓ 없는 인계 승인 → 404 NOT_FOUND (14 ms)
+  ✓ 없는 인계 취소 → 404 NOT_FOUND (16 ms)
+  ✓ 없는 인계 이의 제기 → 404 NOT_FOUND (15 ms)
+  ✓ 없는 인계 정정 제안 → 404 NOT_FOUND (16 ms)
+  ✓ 없는 정정 합의 → 404 NOT_FOUND (17 ms)
+  ✓ 없는 정정 철회 → 404 NOT_FOUND (34 ms)
+  ✓ 정형화되지 않은 체인코드 예외 → 500 CHAINCODE_ERROR (18 ms)
+  ✓ 거부된 요청은 어느 인계도 바꾸지 않았다 (80 ms)
+  ✓ 이상 발견 시 확인 단계를 건너뛰고 DISPUTED가 되며, 관찰 내용이 분쟁 기록에 남는다 (14 ms)
+  ✓ 터미널이 이미 신고한 파손은 정상 인계로 완료된다 (7114 ms)
+PASS ../tests/e2e/correction-approval.test.ts (55.615 s)
+  ✓ CONFIRM_HANDOVER: 중복 제안·자기 승인·미배정 승인을 막고, 철회 후 재제안에 합의하면 완료로 돌아간다 (15579 ms)
+  ✓ CANCEL_BY_AGREEMENT: 반려 후 재제안에 합의하면 취소되고, 같은 컨테이너로 한 번만 다시 등록할 수 있다 (20991 ms)
+  ✓ 완료된 인계를 뒤늦게 합의 취소해도, 같은 컨테이너의 다음 인계는 잠금이 풀리지 않는다 (16688 ms)
+Test Suites: 6 passed, 6 total
+Tests:       72 passed, 72 total
+Time:        56.11 s
+PASS ../tests/e2e/failure-recovery.test.ts (174.767 s)
+  ✓ 6(a) 정상: 관제와 독립 비교가 모두 MATCHED (1008 ms)
+  ✓ 5(a)(d), 6(b) 운송사 Peer 중단: 쓰기는 503, 관제는 DOWN/UNAVAILABLE → SYNCING → SYNC_STALLED → MATCHED (98150 ms)
+  ✓ 한쪽 Peer만 재시작해도 진행 중이던 인계를 이어서 처리한다 (20789 ms)
+  ✓ 5(c) 보증을 기다리던 중 API가 강제 종료되면 재시작 때 FAILED_INTERRUPTED로 끝낸다 (5818 ms)
+  ✓ 5(c) 자기 Peer가 멈춘 동안은 만료하지 않고, 재시작 후 이어서 세어 UNKNOWN_EXPIRED로 끝낸다 (32799 ms)
+  5(b) 제출·커밋 확인 시간 초과
+    ✓ 응답을 잃은 제출은 202 UNKNOWN이고, 다시 보내도 새로 제출하지 않으며, 원장에서 찾아 확정한다 (2344 ms)
+    ✓ 커밋 확인이 시간 초과되면 202 PENDING이고, 원장에서 찾아 확정한다 (2197 ms)
+    ✓ 만료된 뒤에 늦게 커밋된 거래는 소유자의 수동 재확인으로 바로잡는다 (9533 ms)
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Time:        174.99 s
+peer0.terminal UP   높이 52
+  블록 헤더 해시 8947f0efa995ac95918dbb013582afe4bf01ae9cfcec7092c236abc4fbdb146f
+  COMMIT_HASH    88816c70fd1c0e76c128f33382a16fcac2f4b9006ebe3c0376510a806bc4a4d8
+peer0.carrier  UP   높이 52
+  블록 헤더 해시 8947f0efa995ac95918dbb013582afe4bf01ae9cfcec7092c236abc4fbdb146f
+  COMMIT_HASH    88816c70fd1c0e76c128f33382a16fcac2f4b9006ebe3c0376510a806bc4a4d8
+판정: MATCHED (51번 블록 비교)
+전체 대조: 0~51번 블록 52개 중 불일치 없음
+[통과] Gate 4
+[확인] 네트워크와 원장을 삭제했습니다.
+real	5m9.195s

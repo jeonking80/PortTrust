@@ -1,0 +1,61 @@
+$ git clone (작업 브랜치) PortTrust && cd PortTrust
+$ ./scripts/install-pinned.sh
+[확인] Node v22.24.0, Docker 29.10.2, 메모리 16087MB
+[확인] fabric-samples 5789681b4f4d24e58fa40f19a69f5496892374b6
+[확인] 바이너리 peer 2.5.17, fabric-ca-client 1.5.22
+[확인] 이미지 hyperledger/fabric-peer:2.5.17 sha256:f73e872bbc527bd894a228ec98864f34f54078ae82ac235255b84e772a199952
+[확인] 이미지 hyperledger/fabric-orderer:2.5.17 sha256:1d6785e13a50d9a37e75cea57086df741e4f5b7e28d55428ccdaff47ddabd11e
+[확인] 이미지 hyperledger/fabric-ca:1.5.22 sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72
+[확인] 이미지 couchdb:3.4.2 sha256:2817ad50b5c5cf7461f5963670466197426605a790a19a6208068c509a2d8a59
+[확인] 이미지 hyperledger/fabric-nodeenv:2.5.8 sha256:17e2d447ca0de5b4e3f6950a1c9b24ecfdeecdd90e111e11d771970d35159bf1
+[확인] 이미지 node:22.24.0-alpine sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+[확인] test-network 부동 태그 0건
+(종료 코드 0, 7초)
+$ ./scripts/network-up.sh
+[확인] Fabric CA 3기 기동, 계정 발급 완료
+[확인] porttrust-channel 생성, peer0.terminal·peer0.carrier 참여 완료
+(종료 코드 0, 7초)
+$ ./scripts/build-cc.sh
+Test Suites: 1 passed, 1 total
+Tests:       23 passed, 23 total
+Time:        1.417 s
+Test Suites: 1 passed, 1 total
+Tests:       78 passed, 78 total
+Time:        1.663 s
+[확인] 체인코드 빌드 완료: chaincode/dist/index.js
+(종료 코드 0, 12초)
+$ ./scripts/deploy-cc.sh chaincode porttrust 1.0
+[확인] 체인코드 porttrust 1.0 배포(순번 1), 보증 정책 AND('TerminalOrgMSP.peer','CarrierOrgMSP.peer')
+(종료 코드 0, 14초)
+$ ./scripts/api-up.sh
+[확인] API 3기 기동: api-terminal :4001, api-carrier :4002, api-monitor :4003
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+(종료 코드 0, 5초)
+$ ./scripts/web-up.sh
+[확인] 웹 화면 기동: http://localhost:4000
+시연용 계정은 network/demo-accounts.txt 에 있습니다.
+(종료 코드 0, 4초)
+terminal 화면 HTTP 200, API HTTP 401 (로그인 전)
+carrier 화면 HTTP 200, API HTTP 401 (로그인 전)
+monitor 화면 HTTP 200, API HTTP 401 (로그인 전)
+api-carrier porttrust-api:1.0.0 Up 8 seconds (healthy)
+api-monitor porttrust-api:1.0.0 Up 8 seconds (healthy)
+api-terminal porttrust-api:1.0.0 Up 8 seconds (healthy)
+ca.carrier hyperledger/fabric-ca:1.5.22 Up 41 seconds
+ca.orderer hyperledger/fabric-ca:1.5.22 Up 41 seconds
+ca.terminal hyperledger/fabric-ca:1.5.22 Up 41 seconds
+couchdb0.carrier couchdb:3.4.2 Up 37 seconds
+couchdb0.terminal couchdb:3.4.2 Up 37 seconds
+dev-peer0.carrier-porttrust_1.0-e6dab146d620a1e06e6229ae5e96f62365c68a68a01cc1e25f58d838035d30d6 dev-peer0.carrier-porttrust_1.0-e6dab146d620a1e06e6229ae5e96f62365c68a68a01cc1e25f58d838035d30d6-150ee031559423d8e96ff670f36977fae76ef864d3f78b0890eaa29af88a3226 Up 9 seconds
+dev-peer0.terminal-porttrust_1.0-e6dab146d620a1e06e6229ae5e96f62365c68a68a01cc1e25f58d838035d30d6 dev-peer0.terminal-porttrust_1.0-e6dab146d620a1e06e6229ae5e96f62365c68a68a01cc1e25f58d838035d30d6-e19895c1532e1da8eef4fe920954f42ccfc1a6340719fc9a530b067bdba80181 Up 9 seconds
+orderer.porttrust hyperledger/fabric-orderer:2.5.17 Up 37 seconds
+peer0.carrier hyperledger/fabric-peer:2.5.17 Up 37 seconds
+peer0.terminal hyperledger/fabric-peer:2.5.17 Up 37 seconds
+porttrust-web porttrust-web:1.0.0 Up 3 seconds (healthy)
+$ ./scripts/verify-ledger-sync.sh
+판정: MATCHED (3번 블록 비교)
+전체 대조: 0~3번 블록 4개 중 불일치 없음
+real	0m52.224s
+$ ./scripts/network-down.sh
+[확인] 네트워크와 원장을 삭제했습니다.
+남은 컨테이너 0, 볼륨 0
