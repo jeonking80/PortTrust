@@ -23,7 +23,8 @@ report "이력의 접근 토큰 형식" "$(history 'gh[pousr]_[A-Za-z0-9]{30}|gi
 # 규칙을 설명하는 '/home/<user>', 'C:\Users\...'는 실제 경로가 아니므로 걸리지 않는다.
 report "이력의 개인 절대경로" "$(history '[A-Za-z]:\\\\?Users\\\\?[A-Za-z0-9]|/home/[A-Za-z0-9]|/Users/[A-Za-z0-9]|/mnt/[a-z]/[A-Za-z0-9]|/root/[A-Za-z0-9.]')"
 if [ -f network/.env ]; then
-  VALUES="$(sed 's/^[^=]*=//' network/.env; awk '{print $3}' network/demo-accounts.txt)"
+  # 계정 파일은 api-up.sh가 만들므로 그 전에는 없을 수 있다.
+  VALUES="$(sed 's/^[^=]*=//' network/.env; if [ -f network/demo-accounts.txt ]; then awk '{print $3}' network/demo-accounts.txt; fi)"
   LEAKED="$(git -c core.quotePath=false grep -IlF -f <(sed '/^$/d' <<<"$VALUES") "${COMMITS[@]}" -- 2>/dev/null | cut -d: -f2- | sort -u || true)"
   report "지금 쓰는 비밀번호·토큰이 이력에 있는지" "$LEAKED"
 else

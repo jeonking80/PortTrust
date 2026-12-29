@@ -20,7 +20,7 @@
 회사 프록시 때문에 체인코드 설치 중 인증서 오류가 나면 `NPM_CAFILE=<CA PEM 경로>`를 앞에 붙여 실행합니다. PC의 npm과 체인코드 컨테이너의 npm에 모두 적용됩니다.
 
 ## 결과 (2026-12-28, Linux 클라우드 컨테이너)
-전체 로그는 [evidence/gate-0a.log](evidence/gate-0a.log)에 있습니다. **WSL2 + Docker Desktop에서는 아직 실행하지 않았습니다**([작업지시서](work-orders/stage-0a-wsl2.md)).
+전체 로그는 [evidence/gate-0a.log](evidence/gate-0a.log)에 있습니다. WSL2 + Docker Desktop에서도 통과했습니다([기록](stage-5.md#wsl2--docker-desktop-확인)).
 
 | 항목 | 결과 |
 | :--- | :--- |

@@ -4,7 +4,13 @@
 - **환경:** WSL2 Ubuntu 터미널. PowerShell에서 실행하지 않는다.
 - **하지 말 것:** 스크립트 수정, `docker system prune` 같은 전체 정리, 생성된 키·`network/.env`·`network/demo-accounts.txt` 커밋이나 업로드.
 
+- **진행 상황:** `96b6c55`로 Gate 0a·3·4 통과([기록](../stage-5.md#wsl2--docker-desktop-확인)). 남은 것은 최신 `main`으로 Gate 3·4를 다시 실행하는 것이다.
+
 ## 순서
+0. 준비. Docker Desktop의 Settings → Resources → WSL Integration에서 사용할 Ubuntu를 켠다. WSL2 안에 Linux용 Node.js 22(`v22.24.0`)와 `jq`를 설치한다. 아래 결과가 `/mnt/c/`로 시작하면 Windows용이 잡힌 것이므로 Linux 경로를 `PATH` 앞에 둔다.
+   ```bash
+   command -v node npm jq docker
+   ```
 1. 사전 확인. 메모리가 7000MB 미만이면 `.wslconfig`에 `memory=8GB`를 설정한다. `wsl --shutdown`은 열려 있는 작업을 끊으므로 사용자에게 먼저 확인한다.
    ```bash
    uname -m; node -v; docker version --format '{{.Server.Version}}'; docker info --format '{{.MemTotal}}'

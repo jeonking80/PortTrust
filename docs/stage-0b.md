@@ -18,7 +18,7 @@
 회사 프록시를 쓰면 `NPM_CAFILE=<CA PEM 경로>`를 앞에 붙입니다. 이 인증서는 체인코드 패키지에 들어가므로 패키지 ID가 달라집니다.
 
 ## 결과 (2026-12-28, Linux 클라우드 컨테이너)
-전체 로그는 [evidence/gate-0b.log](evidence/gate-0b.log)에 있습니다. **WSL2 + Docker Desktop에서는 아직 실행하지 않았습니다.**
+전체 로그는 [evidence/gate-0b.log](evidence/gate-0b.log)에 있습니다. WSL2 + Docker Desktop에서 이 Gate를 따로 실행하지는 않았습니다. 같은 네트워크를 쓰는 Gate 3·4는 통과했습니다([기록](stage-5.md#wsl2--docker-desktop-확인)).
 
 | 항목 | 결과 |
 | :--- | :--- |

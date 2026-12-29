@@ -86,7 +86,7 @@ stateDiagram-v2
 
 ## 실행
 
-**준비:** Linux x86_64 또는 WSL2, Docker와 Compose v2(메모리 8GB 이상 권장), Node.js 22.12.0 이상, `git` `curl` `jq` `openssl`. 포트 4000–4003, 5984, 7050, 7051, 7053, 7054, 7984, 8054, 9051, 9054를 이 PC에서만 접속되게 엽니다. WSL2에서는 `/mnt/c`가 아닌 홈 폴더 아래에 받습니다.
+**준비:** Linux x86_64 또는 WSL2, Docker와 Compose v2(메모리 8GB 이상 권장), Node.js 22.12.0 이상, `git` `curl` `jq` `openssl`. 포트 4000–4003, 5984, 7050, 7051, 7053, 7054, 7984, 8054, 9051, 9054를 이 PC에서만 접속되게 엽니다. WSL2에서는 `/mnt/c`가 아닌 홈 폴더 아래에 받고, Docker Desktop의 WSL Integration을 켜고, Windows용이 아닌 Linux용 Node.js를 WSL2 안에 설치합니다.
 
 ```bash
 git clone -c core.autocrlf=false https://github.com/jeonking80/PortTrust.git && cd PortTrust
@@ -152,7 +152,7 @@ git clone -c core.autocrlf=false https://github.com/jeonking80/PortTrust.git && 
 - **커밋 이후 CouchDB를 직접 고친 것은 탐지하지 못합니다.** `COMMIT_HASH`는 커밋 시점에 계산된 값입니다.
 - **원장에 등록되지 않은 채 남은 증빙 파일을 자동으로 지우지 않습니다.**
 - **Orderer와 조직별 Peer가 1대씩이라** 고가용성 구성이 아닙니다. 로그인도 HTTPS와 시도 횟수 제한이 없는 로컬 시연용입니다.
-- **Linux 클라우드 컨테이너에서만 실행해 확인했습니다.** WSL2 + Docker Desktop에서는 아직 실행하지 않았습니다. 브라우저는 Chromium만 확인했습니다.
+- **최신 화면은 Linux 클라우드 컨테이너에서만 확인했습니다.** WSL2 + Docker Desktop에서는 화면 개편 전 버전으로 Gate 0a·3·4를 통과했습니다([범위](docs/stage-5.md#wsl2--docker-desktop-확인)). 브라우저는 Chromium만 확인했습니다.
 
 ## 저장소 안내
 

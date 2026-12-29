@@ -49,13 +49,33 @@
 | 비결정적 코드, 리치 쿼리 기반 판단 0건 | 확인 | [audit.log](evidence/audit.log), 체인코드 단위 테스트 |
 | 개인키·절대경로·`.env`·DB 커밋 이력 0건 | 확인 | [audit.log](evidence/audit.log) |
 | 알려진 한계를 README에 명시 | 확인 | [README](../README.md#알려진-한계) |
-| WSL2 + Docker Desktop 실행 | **미확인** | 개발 PC에서 실행해야 합니다([작업지시서](work-orders/stage-5-wsl2.md)) |
+| WSL2 + Docker Desktop 실행 | Stage 4 커밋으로 확인 | [아래 기록](#wsl2--docker-desktop-확인). 화면 개편 뒤의 버전은 미확인 |
+
+## WSL2 + Docker Desktop 확인
+
+2026-12-29에 검수자(Gemini)가 사용자 PC에서 `96b6c55`(Stage 4)로 실행하고 보고한 결과입니다. 원본 로그는 이 저장소에 없습니다.
+
+| 항목 | 결과 |
+| :--- | :--- |
+| 환경 | WSL2 Ubuntu 26.04 LTS, Docker Desktop(Server 29.9.2, Compose v5.6.1), 메모리 약 23GB |
+| `install-pinned.sh`, 브라우저 설치 | 통과(62초, 19초) |
+| Gate 0a | 통과(121초) |
+| Gate 3 | 통과(198초) |
+| Gate 4 | 통과(356초), 블록 53개 전부 일치 |
+
+- `network/`, 체인코드 소스, `shared/`는 그 뒤로 바뀌지 않았습니다. **화면 개편과 사진 조회 API가 들어간 버전은 WSL2에서 아직 실행하지 않았습니다.**
+- Gate 0b·1·2는 따로 실행하지 않았습니다.
+- 필요했던 준비: Docker Desktop의 WSL Integration에서 해당 Ubuntu를 켜고, WSL2 안에 Linux용 Node.js 22와 `jq`를 설치합니다. 없으면 Windows의 `npm`이 대신 실행될 수 있습니다.
 
 ## Stage 4 검수 의견 반영
 - `S4-S1`: `gate-4.sh`는 함께 돌리는 설치·테스트가 모두 끝난 뒤 실패를 판단합니다.
+
+## Stage 5 검수 의견 반영
+- `S5-S1`: `audit.sh`를 `network-up.sh`와 `api-up.sh` 사이에 실행하면 계정 파일이 없어 중단되던 것을 고쳤습니다.
 
 ## 결과 (2026-12-29, Linux 클라우드 컨테이너)
 - 새로 받은 폴더에서 README의 "실행" 명령을 그대로 실행해 1분 안에 화면까지 떴고, 정리 명령 뒤 컨테이너와 볼륨이 남지 않았습니다. 커밋 직전의 작업본으로 실행했으며 이후 실행 절차는 바뀌지 않았습니다. 이 환경의 프록시 때문에 `NPM_CAFILE`을 지정했습니다.
 - `gate-4.sh`와 체인코드 테스트를 고쳤으므로 Gate 4를 다시 실행해 통과했습니다([로그](evidence/gate-4-stage-5.log)). 실행되는 제품 코드는 Stage 4와 같습니다.
 - 공개 전 점검은 네트워크가 떠 있는 상태에서 실행해 실제 비밀번호·토큰까지 대조했습니다.
 - 이후 화면을 개편하면서([내용](stage-3.md#화면-개편-2026-12-29)) 시연 영상을 다시 녹화하고 점검을 다시 실행했습니다. 실행 절차는 같습니다.
+- **시연 영상은 다시 제작할 예정입니다.** 현재 영상은 임시본입니다.
